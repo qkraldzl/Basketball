@@ -1,6 +1,6 @@
 import os
 import struct,json,numpy as np
-G='/home/user/Basketball/assets/player.glb'
+G=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','assets','player.glb')
 import os
 if os.path.exists(os.environ['NC_WORK']+'/player_orig.glb'): G=os.environ['NC_WORK']+'/player_orig.glb'
 def q2m(q):
