@@ -73,7 +73,7 @@
     Sa = () => ["menu", "select", "locker", "lobby", "enter"].includes(nt) || (nt === "help" && Ou === "menu"),
     Cr = new qr(),
     Zl = new Ks("#b8ff3a", 0, 9, 1.8),
-    $r = Aa.get("map") in zl ? Aa.get("map") : rn.get("map", "night"),
+    $r = Aa.get("map") in zl ? Aa.get("map") : rn.get("map", "arena"),
     En,
     me,
     es,
@@ -167,6 +167,8 @@
       (En.outputColorSpace = Rn),
       (En.info.autoReset = !1),
       (We = new dn(40, 1, 0.12, 240)),
+      // 1번 층 = 관중. 바닥 반사 카메라는 이 층을 보지 않아서 한 번만 그린다
+      We.layers.enable(1),
       bakeBall(En, fi.low),
       (es = new xa(En, fi)),
       Cr.add(Zl),
@@ -230,8 +232,8 @@
       (nt = "lobby"),
       (Yp = 0),
       (Kl = 0),
-      zr(i === 6 ? "arena" : "night"),
-      (xt = new Pu({ n: i, code: t, kit: Bi[0], kits: wo.length })));
+      (xt = new Pu({ n: i, code: t, kit: Bi[0], kits: wo.length, court: rn.get("duel", "arena") })),
+      zr(xt.map));
   }
   function gx() {
     (xt && xt.close(), (xt = null), (mn = 0), (Dr.visible = !1), Ke.clear());
@@ -241,7 +243,7 @@
     (zr($r), La([ar]), Hp(ar.g, !1), Hi(), (nt = "menu"), (fe = 0));
   }
   function Gw() {
-    (zr(xt.n === 6 ? "arena" : "night"), (mn = xt.me));
+    (zr(xt.map), (mn = xt.me));
     let i = ot.players[mn].tm,
       t = Bi[0],
       e = xt.n === 2 && xt.seats[1 - mn] ? xt.seats[1 - mn].kit : 1,
@@ -279,7 +281,7 @@
       return;
     }
     (xt.news && (xt.news === "in" ? ct.coin(3) : nt === "play" && Z.pop("친구가 나가서 컴퓨터가 대신해요", { c: Nt }), (xt.news = "")),
-      nt === "lobby" && me.kind !== (xt.n === 6 ? "arena" : "night") && zr(xt.n === 6 ? "arena" : "night"),
+      nt === "lobby" && me.kind !== xt.map && zr(xt.map),
       xt.host && xt.n === 2 && !xt.match && xt.seats[1] && xt.net ? ((Kl ||= hn + 1.8), hn > Kl && ((Kl = 0), xt.begin())) : (Kl = 0),
       xt.state === "wait" &&
         !xt.match &&
@@ -306,6 +308,10 @@
       xt.begin();
       return;
     }
+    if (i[0] === "m" && zl[i.slice(1)]) {
+      ((xt.court = i.slice(1)), rn.set("duel", xt.court), xt.show(), (Si = 1), zr(xt.map));
+      return;
+    }
     if (i[0] === "s") {
       xt.pick(+i.slice(1));
       return;
@@ -323,6 +329,11 @@
           } catch {}
           s.remove();
         };
+      // 휴대폰과 태블릿에서는 카카오톡 같은 앱으로 바로 보내는 창을 연다
+      if (qe && Ta === "free" && navigator.share) {
+        navigator.share({ title: "네온 코트", text: "나랑 1대1 하자! 누르면 바로 들어와져", url: t }).then(e, (s) => s && s.name === "AbortError" || n());
+        return;
+      }
       try {
         navigator.clipboard.writeText(t).then(e, n);
       } catch {
@@ -1576,7 +1587,7 @@
     }
     if (
       (nt === "menu" && Z.menu(bo(), fe, hn),
-      nt === "lobby" && xt && Kg(Z, xt, { copied: Yp > hn, t: hn }),
+      nt === "lobby" && xt && Kg(Z, xt, { copied: Yp > hn, t: hn, touch: qe }),
       nt === "enter" && Wg(Z, Ur),
       nt === "over" && xt && ot.winner >= 0)
     ) {

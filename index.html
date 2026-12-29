@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ko"><head><meta charset="utf-8"><title>네온 코트</title><meta name="claude:search" content="아이패드와 컴퓨터에서 하는 3D 농구 게임. 링크를 보내 친구와 밤 코트 1대1, 공식 농구장 3대3.">
+<html lang="ko"><head><meta charset="utf-8"><title>네온 코트</title><meta name="claude:search" content="아이패드와 컴퓨터에서 하는 3D 농구 게임. 링크를 보내 친구와 1대1, 공식 농구장에서 3대3.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#05060f">
 <style>html,body{margin:0;height:100%;background:#05060f;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:none;overscroll-behavior:none}canvas{position:fixed;left:0;top:0;width:100%;height:100%;display:block}#say{position:fixed;inset:auto 0 12%;text-align:center;color:#d5dbea;font:600 18px/1.6 "Apple SD Gothic Neo","Malgun Gothic",sans-serif;padding:0 24px;z-index:2;pointer-events:none}</style></head><body><canvas id="gl"></canvas><canvas id="ui"></canvas><div id="say">네온 코트를 받는 중이에요</div>
 <script>window.__say=function(s){var d=document.getElementById('say');if(!d){d=document.createElement('div');d.id='say';document.body.appendChild(d)}d.textContent=s+' (이 화면을 찍어 보내 주세요)'};addEventListener('error',function(e){if(document.getElementById('say'))__say('불러오지 못했어요: '+(e.message||'알 수 없는 오류'))});</script>
@@ -26451,6 +26451,22 @@ void main() {
         s = n.parent.isBone ? this.w[n.parent.name] : null;
       ((this.w[t] = e), n.quaternion.copy(s ? s.clone().invert() : this.armInv).multiply(e));
     }
+    // 팔꿈치와 무릎이 향하는 쪽은 한 순간에 뒤집힐 수 없다. 몸통을 기준으로 도는 속도를 사람 관절 수준으로 묶는다
+    steady(t, e, n) {
+      let s = (this.pk ||= {}),
+        r = this.w[t.startsWith("upArm") ? "chest" : "pelvis"],
+        o = this.dt ?? 0;
+      if (s[t] && !this.fresh) {
+        let l = s[t].clone().applyQuaternion(r);
+        if ((l.addScaledVector(n, -l.dot(n)), l.lengthSq() > 0.02)) {
+          l.normalize();
+          let a = Math.atan2(n.dot(ze().crossVectors(l, e)), l.dot(e)),
+            c = 15 * o;
+          e = l.applyAxisAngle(n, tt(a * (1 - Math.exp(-o * 34)), -c, c));
+        }
+      }
+      return ((s[t] = e.clone().applyQuaternion(r.clone().invert())), e);
+    }
     limb(t, e, n, s, r, o, l, a, c) {
       let u = e.clone().sub(t),
         h = tt(u.length(), Math.abs(n - s) + 0.01, n + s - 0.002),
@@ -26459,6 +26475,7 @@ void main() {
         m = Math.sqrt(Math.max(0, n * n - p * p)),
         x = r.clone().addScaledVector(d, -r.dot(d));
       (x.lengthSq() < 1e-6 && x.set(0, 0, 1), x.normalize());
+      x = this.steady(o, x, d);
       let g = t.clone().addScaledVector(d, p).addScaledVector(x, m),
         f = t.clone().addScaledVector(d, h);
       for (let [y, v, b, _] of [
@@ -27431,8 +27448,8 @@ void main() {
                     "layup",
                     Ms(
                       [
-                        [Math.max(0, a.tj - 0.44), 0.18],
-                        [a.tj, 0.9],
+                        [Math.max(0, a.tj - 0.46), 0.18],
+                        [a.tj - 0.045, 0.9],
                         [a.tc, 1.35],
                       ],
                       a.t,
@@ -27448,8 +27465,9 @@ void main() {
               ((y = $l(L, bs(dp(this.keys, a.t)), z)),
                 (y.c = L.c),
                 (y.pr[0] = Math.min(y.pr[0] + 0.14 * V(a.tj - 0.34, a.tj - 0.16, a.t) * (1 - z), j(0.52, 2, z))));
-              let O = V(a.tj - 0.24, a.tj - 0.1, a.t) * (1 - V(a.tj - 0.06, a.tj + 0.03, a.t));
-              ((y.P[1] -= 0.13 * O), (y.pr[0] += 0.1 * O));
+              // 무릎을 굽혔다가, 발이 떨어지기 전에 다리를 다 편다
+              let O = V(a.tj - 0.28, a.tj - 0.15, a.t) * (1 - V(a.tj - 0.13, a.tj - 0.01, a.t));
+              ((y.P[1] -= 0.11 * O), (y.pr[0] += 0.1 * O));
             }
           }
           a.sg && (this.swing(y, e, a), a.drop || (v = "swing"), (w = 0.24));
@@ -27484,7 +27502,7 @@ void main() {
               T > 0.85 || ["hesi", "jab", "sizeup", "stutter", "hesiesc"].includes(a.n)
                 ? { x: 0, y: 2.6, z: 0 }
                 : { x: e.x * 0.5, y: 1.3, z: e.z - 4 }),
-            (w = v === "stutgo" ? 0.32 : ms(a).n === "legs" ? 0.09 : ["snatch", "stutter", "hesiesc"].includes(a.n) ? 0.22 : 0.16));
+            (w = v === "stutgo" ? 0.32 : ms(a).n === "legs" ? 0.15 : ["snatch", "stutter", "hesiesc"].includes(a.n) ? 0.22 : 0.16));
         else if (c && a && a.n === "ready")
           ((y = vn("pump", 0.3)), (y.P[1] -= 0.02), (v = "ready"), (b = { x: 0, y: lt.rimY, z: 0 }), (w = 0.22));
         else if ((c && t.phase !== "check") || (c && s === "dribble")) ((y = this.loco(e, n, x, p, m, !0)), (b = { x: 0, y: 2.6, z: 0 }));
@@ -27656,6 +27674,8 @@ void main() {
         ])
           A[P] = this.glide(P, A[P], n, H, L);
         ((this.rig.ease = (P, H) => H.fromArray(this.glide("h" + P, H.toArray(), n, 0.07, 34))),
+          (this.rig.dt = n),
+          (this.rig.fresh = this.first),
           this.rig.apply(A, this.grip),
           (this.first = !1),
           this.g.position.set(e.x, e.y, e.z),
@@ -28361,12 +28381,14 @@ void main() {
           r.skew && o.transform(1, 0, -0.18, 1, 0, 0),
           r.scale && o.scale(r.scale, r.scale),
           (o.globalAlpha = r.a ?? 1),
-          (o.font = `${r.w || 800} ${s * this.k}px ${gp}`),
+          (o.font = `${r.w || 800} ${Math.max(s * this.k, this.pad ? 11 : 0)}px ${gp}`),
           (o.textAlign = r.al || "left"),
           (o.textBaseline = r.base || "middle"),
           r.glow
             ? ((o.shadowColor = r.glow), (o.shadowBlur = (r.blur || 18) * this.k))
             : ((o.shadowColor = "rgba(0,0,0,.75)"), (o.shadowBlur = 6 * this.k), (o.shadowOffsetY = 1)),
+          // 밝은 마루 위에서도 읽히게 얇은 어두운 테두리를 두른다
+          me && me.look && !r.glow && ((o.strokeStyle = "rgba(6,8,18,.62)"), (o.lineWidth = Math.max(2, 3.4 * this.k)), (o.lineJoin = "round"), o.strokeText(t, 0, 0)),
           (o.fillStyle = r.c || "#fff"),
           o.fillText(t, 0, 0));
         let l = o.measureText(t).width;
@@ -28593,9 +28615,16 @@ void main() {
       menu(t, e, n) {
         this.title(n);
         let s = this.k;
-        (t.forEach((r, o) => this.button(r.id, r.s, 92 * s, 300 * s + o * 72 * s, 430 * s, 58 * s, o === e, r.sub)),
-          this.pad ||
-            this.text("위아래 키와 Enter, 또는 마우스", 92 * s, 300 * s + t.length * 72 * s + 22 * s, 18, { w: 600, c: "#9aa3bd" }));
+        // 낮은 화면에서도 마지막 칸까지 보이게 칸 간격을 줄이고, 휴대폰을 눕히면 두 줄로 나눈다
+        let top = 292 * s,
+          left = this.h - top - (this.pad ? 18 : 60) * s,
+          two = this.pad && this.w > this.h && left / t.length < 46,
+          rows = two ? Math.ceil(t.length / 2) : t.length,
+          step = Math.min((two ? 104 : 72) * s, left / rows);
+        (t.forEach((r, o) =>
+          this.button(r.id, r.s, (92 + (two ? ((o / rows) | 0) * 452 : 0)) * s, top + (o % rows) * step, 430 * s, step * 0.82, o === e, r.sub),
+        ),
+          this.pad || this.text("위아래 키와 Enter, 또는 마우스", 92 * s, top + rows * step + 24 * s, 18, { w: 600, c: "#9aa3bd" }));
       }
       shade(t = 0.6) {
         ((this.g.fillStyle = `rgba(5,6,16,${t})`), this.g.fillRect(0, 0, this.w, this.h));
@@ -28926,9 +28955,9 @@ void main() {
     if (
       (t.host && !t.solo
         ? (i.text(t.code.replace(/(...)(...)/, "$1 $2"), o, 186 * n, 84, { al: "center", w: 900, c: _e, glow: _e, blur: 22 }),
-          i.text("친구에게 링크를 보내면 바로 들어올 수 있어요", o, 252 * n, 23, { al: "center", w: 700, c: "#d5dbea" }),
+          i.text(Ta === "free" ? "링크만 누르면 바로 들어와요. 가입도 계정도 필요 없어요" : "친구에게 링크를 보내면 바로 들어올 수 있어요", o, 252 * n, 23, { al: "center", w: 700, c: "#d5dbea" }),
           t.link
-            ? Ts(i, "copy", e.copied ? "복사했어요" : "링크 복사", o - 170 * n, 284 * n, 340 * n, 78 * n, e.copied ? "#1f9d5a" : Vt, 30)
+            ? Ts(i, "copy", e.copied ? "됐어요!" : Ta === "free" && e.touch ? "친구에게 보내기" : "링크 복사", o - 170 * n, 284 * n, 340 * n, 78 * n, e.copied ? "#1f9d5a" : Vt, 30)
             : i.text("친구 화면에서 이 번호를 넣으면 들어와요", o, 320 * n, 21, { al: "center", w: 600, c: "#aeb6cc" }))
         : t.solo
           ? i.text(t.why || "컴퓨터 선수들과 3대3을 할 수 있어요", o, 196 * n, 25, { al: "center", w: 700, c: "#d5dbea" })
@@ -28959,7 +28988,16 @@ void main() {
           i.text(d, p + m / 2, c + 49 * n, x ? 32 : 24, { al: "center", w: 900, c: x ? "#fff" : "#9aa3bd" }));
       }
       (i.text("대", o, c + 49 * n, 28, { al: "center", w: 900, c: Nt }),
-        u && t.seats[0] && i.text("곧 시작해요!", o, c + 140 * n, 34, { al: "center", w: 900, c: te, a: 0.6 + 0.4 * Math.sin(e.t * 7) }));
+        u && t.seats[0]
+          ? i.text("곧 시작해요!", o, c + 146 * n, 34, { al: "center", w: 900, c: te, a: 0.6 + 0.4 * Math.sin(e.t * 7) })
+          : t.host &&
+            Ta === "claude" &&
+            i.text("계정 없는 친구와는 둘 다 qkraldzl.github.io/Basketball 에서 열어요", o, c + 146 * n, 21, { al: "center", w: 700, c: "#ffd9a0" }));
+      if (t.host && !u)
+        Object.entries(zl).forEach(([h, d], p) => {
+          let m = h === t.court;
+          Ts(i, "m" + h, d, o + (p - 1.5) * 236 * n + 8 * n, 404 * n, 220 * n, 62 * n, m ? "#17a35b" : "rgba(38,44,84,.90)", 23, m ? "#fff" : "#cfd7ea");
+        });
     } else {
       let c = t.solo ? 290 * n : 432 * n,
         u = 270 * n,
@@ -29569,7 +29607,7 @@ vec3 fn3(vec3 p,vec3 n){ if(p.y<1.50) return n; vec3 u=normalize(abs(n.y)<.9?cro
   var aw = `
 float h31(vec3 p){p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z);}
 float vn(vec3 p){vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}
-vec3 bumpN(vec3 n,float h){vec3 p=-vViewPosition,a=dFdx(p),b=dFdy(p); vec3 r1=cross(b,n),r2=cross(n,a); float d=dot(a,r1); vec3 g=sign(d)*(dFdx(h)*r1+dFdy(h)*r2); return normalize(abs(d)*n-g);}`;
+vec3 bumpN(vec3 n,float h){vec3 p=-vViewPosition,a=dFdx(p),b=dFdy(p); vec3 r1=cross(b,n),r2=cross(n,a); float d=dot(a,r1); if(abs(d)<1e-14) return n; vec3 g=sign(d)*(dFdx(h)*r1+dFdy(h)*r2); return normalize(abs(d)*n-g);}`;
   function po(i, { uni: t = {}, vp: e = "", sway: n = "", col: s = "", rough: r = "", nor: o = "", emi: l = "", pars: a = "", vn3 = "" }) {
     let c = i.onBeforeCompile;
     return (
@@ -29705,19 +29743,20 @@ varying vec3 vR,vRN;` + a,
       (s.jersey = po(
         new Je({
           color: "#fff",
-          roughness: 0.62,
+          roughness: 0.72,
           side: Ge,
-          sheen: 0.5,
-          sheenRoughness: 0.4,
-          sheenColor: t(i.base).lerp(t("#fff"), 0.4),
-          envMapIntensity: 0.7,
+          sheen: 0.16,
+          sheenRoughness: 0.55,
+          sheenColor: t(i.base).lerp(t("#fff"), 0.25),
+          specularIntensity: 0.45,
+          envMapIntensity: 0.55,
         }),
         {
           uni: { ...e, uA: { value: t(i.base) }, uB: { value: t(i.trim) }, uTex: { value: n } },
           pars: "uniform vec3 uA,uB; uniform sampler2D uTex;",
           sway:
             r(".80", "1.02", ".55") +
-            " transformed+=normal*(.004+.004*smoothstep(1.33,1.43,position.y)+.013*(1.-smoothstep(.82,.95,position.y)));",
+            " transformed+=normal*(.004+.004*smoothstep(1.33,1.43,position.y)+.022*(1.-smoothstep(.81,.93,position.y)));",
           col: `float ax=abs(vR.x); float hole=length((vec2(ax,min(vR.y,1.425))-vec2(.235,1.375))/vec2(.112,.150)); float nk=length((vR-vec3(0.,1.515,.028))/vec3(.094,.120,.13)); float cut=min(hole,nk); if(cut<1.||vR.y<.797) discard; ${o}
  float trim=max(1.-smoothstep(1.10,1.115,cut),1.-smoothstep(.812,.815,vR.y)); float pan=(1.-smoothstep(.030,.033,abs(vR.z+.006)-.10*(vR.y-1.05)*(vR.y-1.05)))*step(.10,ax)*step(vR.y,1.24); vec3 c=mix(uA,uB,max(trim,pan*.92)); float pin=step(.5,fract(ax*60.))*pan; c=mix(c,uA,pin*.35);
  vec2 tu=vec2((vR.x+.42)/.84,vR.y/1.85); if(vRN.z<0.) tu.x=.5+(1.-tu.x)*.5; else tu.x*=.5; vec4 k=texture2D(uTex,vec2(tu.x,1.-tu.y)); c=mix(c,k.rgb,k.a*(1.-trim)); diffuseColor.rgb=c*(.90+.10*weave)*(.84+.28*fd);`,
@@ -29727,17 +29766,18 @@ varying vec3 vR,vRN;` + a,
       (s.shorts = po(
         new Je({
           color: "#fff",
-          roughness: 0.55,
+          roughness: 0.7,
           side: Ge,
-          sheen: 0.5,
-          sheenRoughness: 0.4,
-          sheenColor: t(i.base).lerp(t("#fff"), 0.4),
-          envMapIntensity: 0.7,
+          sheen: 0.16,
+          sheenRoughness: 0.55,
+          sheenColor: t(i.base).lerp(t("#fff"), 0.25),
+          specularIntensity: 0.45,
+          envMapIntensity: 0.55,
         }),
         {
           uni: { ...e, uA: { value: t(i.base) }, uB: { value: t(i.trim) } },
           pars: "uniform vec3 uA,uB;",
-          sway: r(".51", ".84", "1.") + " transformed-=normal*.016*smoothstep(.775,.825,position.y);",
+          sway: r(".51", ".84", "1.") + " transformed-=normal*.018*smoothstep(.735,.805,position.y);",
           col: `if(vR.y>.865||vR.y<.522) discard; ${o} float hem=1.-smoothstep(.548,.551,vR.y); float sd=(1.-smoothstep(.034,.037,abs(vR.z+.004)-.10*max(0.,.70-vR.y)))*step(.14,abs(vR.x)); vec3 c=mix(uA,uB,max(hem,sd)); c=mix(c,uA,step(.555,vR.y)*(1.-smoothstep(.562,.564,vR.y))*sd); diffuseColor.rgb=c*(.90+.10*weave)*(.82+.30*fd);`,
           nor: "normal=bumpN(normal,fd*.0060+weave*.00012);",
         },
@@ -31387,7 +31427,8 @@ varying vec2 vQ;`,
     return t;
   }
   // 앉아 있는 관중 한 명. aP: 0 윗옷 1 피부 2 머리카락 3 바지 4 신발, aA: 팔이면 좌우(-1, 1)
-  function seatedFan(seg) {
+  // far: 뒷줄용. 삼각형을 3분의 1로 줄인 몸
+  function seatedFan(seg, far) {
     let out = [],
       add = (g, part, arm = 0) => {
         g = g.index ? g.toNonIndexed() : g;
@@ -31400,14 +31441,16 @@ varying vec2 vQ;`,
       limb = (a, b, r0, r1, part, arm) => {
         let d = Fe(b[0] - a[0], b[1] - a[1], b[2] - a[2]),
           L = d.length(),
-          g = new li(r1, r0, L, seg, 1, !1);
+          g = new li(r1, r0, L, far ? 4 : seg, 1, !0);
         g.applyQuaternion(new ln().setFromUnitVectors(Fe(0, 1, 0), d.normalize()));
         g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
         add(g, part, arm);
       };
     add(
       new hl(
-        [
+        far
+          ? [new Tt(0.17, 0.42), new Tt(0.165, 0.66), new Tt(0.195, 0.9), new Tt(0.05, 1.03)]
+          : [
           [0.01, 0.4],
           [0.165, 0.42],
           [0.172, 0.52],
@@ -31417,21 +31460,21 @@ varying vec2 vQ;`,
           [0.15, 0.985],
           [0.06, 1.02],
         ].map((o) => new Tt(...o)),
-        seg + 3,
+        far ? 6 : seg + 3,
       )
         .scale(1, 1, 0.64)
         .translate(0, 0, 0.0),
       0,
     );
-    add(new li(0.05, 0.055, 0.12, seg).translate(0, 1.05, 0.01), 1);
-    add(new yn(0.1, seg + 3, 7).scale(0.86, 1.18, 1).translate(0, 1.19, 0.025), 1);
-    add(new yn(0.108, seg + 3, 5, 0, 7, 0, 1.75).rotateX(-0.42).scale(0.9, 1.16, 1.02).translate(0, 1.2, 0.012), 2);
+    far || add(new li(0.05, 0.055, 0.12, seg, 1, !0).translate(0, 1.05, 0.01), 1);
+    add(new yn(0.1, far ? 6 : seg + 3, far ? 4 : 7).scale(0.86, 1.18, 1).translate(0, 1.19, 0.025), 1);
+    add(new yn(0.108, far ? 6 : seg + 3, far ? 3 : 5, 0, 7, 0, 1.75).rotateX(-0.42).scale(0.9, 1.16, 1.02).translate(0, 1.2, 0.012), 2);
     for (let o of [-1, 1]) {
       limb([o * 0.2, 0.93, 0], [o * 0.25, 0.68, 0.06], 0.058, 0.046, 0, o);
       limb([o * 0.25, 0.68, 0.06], [o * 0.16, 0.56, 0.3], 0.04, 0.032, 1, o);
       limb([o * 0.085, 0.47, -0.02], [o * 0.12, 0.48, 0.42], 0.088, 0.066, 3);
       limb([o * 0.12, 0.5, 0.42], [o * 0.12, 0.05, 0.46], 0.06, 0.045, 3);
-      add(bn(0.085, 0.07, 0.24).translate(o * 0.12, 0.035, 0.52), 4);
+      far || add(bn(0.085, 0.07, 0.24).translate(o * 0.12, 0.035, 0.52), 4);
     }
     return Er(out);
   }
@@ -31600,17 +31643,22 @@ varying vec2 vQ;`,
         c.setMatrixAt(k, R.matrix);
       });
       c.frustumCulled = !1;
+      c.layers.set(1);
       n.add(c);
     }
     {
-      let geo = seatedFan(low ? 5 : 6),
-        N = fans.length,
+      s.u = { uT: s.time, uEx: { value: 0 } };
+      let cut = low ? 2 : 4;
+      for (let far of [!1, !0]) {
+      let fans2 = fans.filter((v) => v[4] >= cut === far),
+        geo = seatedFan(low ? 5 : 6, far),
+        N = fans2.length,
         mat = new Ae({ roughness: 0.88, envMapIntensity: 0.55 }),
         mesh = new ai(geo, mat, N),
         seed = new Float32Array(N * 4),
         shirts = ["#a3182b", "#a3182b", "#c2283a", "#14306e", "#1d3f8c", "#e9e9e6", "#d8d6cf", "#1a1b1f", "#24262c", "#3d4048", "#6b6f78", "#7d5a3a", "#355c4a", "#8b2f55"],
-        u = (s.u = { uT: s.time, uEx: { value: 0 } });
-      fans.forEach(([x, y, z, b, row], k) => {
+        u = s.u;
+      fans2.forEach(([x, y, z, b, row], k) => {
         R.position.set(x + (r() - 0.5) * 0.06, y, z + (r() - 0.5) * 0.06);
         R.rotation.y = b + (r() - 0.5) * 0.5;
         R.scale.setScalar(0.95 + r() * 0.14);
@@ -31652,8 +31700,9 @@ varying float vP2; varying vec4 vS4;`,
           );
       };
       mesh.frustumCulled = !1;
+      mesh.layers.set(1);
       n.add(mesh);
-      s.stand = mesh;
+      }
     }
     // 둥근 네모 고리: 코너 관중석, 띠 전광판, 스위트룸, 2층 관중석
     let ring = (hx, hz, rad, out0, y0, out1, y1, rep, mat) => {
@@ -31730,7 +31779,7 @@ varying float vP2; varying vec4 vS4;`,
             vertexShader: "varying vec2 vU; varying float vD; void main(){vU=uv; vec4 p=modelViewMatrix*vec4(position,1.); vD=-p.z; gl_Position=projectionMatrix*p;}",
             // 가끔 휴대폰 플래시가 터진다
             fragmentShader:
-              "varying vec2 vU; varying float vD; uniform sampler2D t; uniform float uT,uEx,k; float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z);} void main(){vec2 g=vec2(vU.x*96.,vU.y*11.); vec2 c=floor(g); float hop=uEx*.10*abs(sin(uT*7.+h(c)*6.3)); vec3 a=texture2D(t,vU-vec2(0.,hop/11.)).rgb; a*=k*mix(1.,.35,vU.y); vec2 q=fract(g)-.5; float fl=step(.9985-.004*uEx,h(c+floor(uT*9.)*vec2(.37,.71)))*exp(-dot(q*vec2(1.,1.6),q*vec2(1.,1.6))*40.); gl_FragColor=vec4(a+vec3(.9,.95,1.)*fl*5.,1.);}",
+              "varying vec2 vU; varying float vD; uniform sampler2D t; uniform float uT,uEx,k; float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z);} void main(){vec2 g=vec2(vU.x*96.,vU.y*11.); vec2 c=floor(g); float hop=uEx*.10*abs(sin(uT*7.+h(c)*6.3)); vec3 a=texture2D(t,vU-vec2(0.,hop/11.)).rgb; a*=k*mix(1.,.35,vU.y); vec2 q=fract(g)-.5; float fl=step(.9985-.004*uEx,h(c+floor(uT*9.)*vec2(.37,.71)))*exp(-dot(q*vec2(1.,1.6),q*vec2(1.,1.6))*40.); gl_FragColor=vec4(a+vec3(.9,.95,1.)*fl*1.5,1.);}",
           });
       ring(9.8, 17.1, 1.2, 1.1, 0.02, low ? 6.2 : 8, low ? 3.0 : 3.75, 30, crowd(0.16));
       ring(9.8, 17.1, 1.2, 11.5, 6.4, 22, 13.2, 34, crowd(0.13));
@@ -34411,7 +34460,7 @@ void main(){vec2 dir=vU-sc; vec3 c=texture2D(t,vU).rgb; float jit=rnd(gl_FragCoo
   async function Fp() {
     if (Ta) return Ta;
     if (window.claude && window.claude.use) return (Ta = "claude");
-    if (/^https?:$/.test(location.protocol))
+    if (/^https?:$/.test(location.protocol) && !/github\.io$/.test(location.hostname))
       try {
         let i = await fetch("court-room", { cache: "no-store" });
         if (i.ok) {
@@ -34419,16 +34468,19 @@ void main(){vec2 dir=vU-sc; vec3 c=texture2D(t,vU).rgb; float jit=rnd(gl_FragCoo
           if (t && t.court) return ((Iu = t), (Ta = "ws"));
         }
       } catch {}
-    return (Ta = "none");
+    return (Ta = window.WebSocket && window.Peer ? "free" : "none");
   }
+  // 계정 없이 들어오는 주소. 클로드 화면에서는 이 주소를 친구에게 안내한다
+  var FREE_URL = "https://qkraldzl.github.io/Basketball/";
   function tx(i) {
+    if (Ta === "free") return (/^https?:$/.test(location.protocol) ? location.origin + location.pathname.replace(/index\.html$/, "") : FREE_URL) + "#" + i;
     return Ta === "ws"
       ? (/^(localhost|127\.|\[::1\])/.test(location.hostname) && Iu.lan && Iu.lan[0] ? Iu.lan[0] : location.origin) + "/#" + i
       : "https://claude.ai/artifact/HmmgE4Q4MVams9haXkhqx1#" + i;
   }
   async function ex(i, t) {
     let e = await Fp();
-    return e === "ws" ? Lw(i, t) : e === "claude" ? $w(i, t) : (t.fail("offline"), null);
+    return e === "free" ? freeRoom(i, t) : e === "ws" ? Lw(i, t) : e === "claude" ? $w(i, t) : (t.fail("offline"), null);
   }
   function Lw(i, t) {
     let e = "p" + Ea() + Ea(),
@@ -34553,21 +34605,23 @@ void main(){vec2 dir=vU-sc; vec3 c=texture2D(t,vU).rgb; float jit=rnd(gl_FragCoo
   var xo = (i) => typeof i == "number" && Number.isFinite(i),
     yo = () => performance.now(),
     Np = {
-      signin: "클로드에 로그인한 화면에서만 친구와 이을 수 있어요",
+      signin: "클로드 계정 없이 하려면 qkraldzl.github.io/Basketball 에서 열어 주세요",
       offline: "이 화면에서는 친구와 이을 수 없어요. 공유한 링크로 열어 주세요",
       full: "방이 다 찼어요",
       none: "그 번호의 방이 없어요. 친구가 방을 열어 두었는지 봐 주세요",
       lost: "연결이 끊겼어요",
+      net: "인터넷에 이어지지 않아요. 와이파이나 데이터를 확인하고 다시 열어 주세요",
       gone: "친구가 나갔어요",
     },
     Pu = class {
-      constructor({ n: t, code: e = "", kit: n = 0, kits: s = 1 }) {
+      constructor({ n: t, code: e = "", kit: n = 0, kits: s = 1, court: c = "arena" }) {
         if (
           ((this.n = t),
           (this.host = !e),
           (this.code = e || Ea()),
           (this.kit = n),
           (this.kits = s),
+          (this.court = zl[c] ? c : "arena"),
           (this.state = "open"),
           (this.why = ""),
           (this.net = null),
@@ -34605,7 +34659,7 @@ void main(){vec2 dir=vU-sc; vec3 c=texture2D(t,vU).rgb; float jit=rnd(gl_FragCoo
           this.fail("offline");
           return;
         }
-        let e = await ex(this.code, { peers: (n) => this.peers(n), fail: (n) => this.fail(n) });
+        let e = await ex(this.code, { peers: (n) => this.peers(n), fail: (n) => this.fail(n), host: this.host });
         if (e) {
           if (this.state === "dead") {
             e.close();
@@ -34639,7 +34693,7 @@ void main(){vec2 dir=vU-sc; vec3 c=texture2D(t,vU).rgb; float jit=rnd(gl_FragCoo
         this.net &&
           this.host &&
           this.net.put({
-            L: { n: this.n, on: this.match ? 1 : 0, s: this.seats.map((t) => (t ? [t.id === "h" ? "h" : t.id, t.kit | 0] : 0)) },
+            L: { n: this.n, c: this.court, on: this.match ? 1 : 0, s: this.seats.map((t) => (t ? [t.id === "h" ? "h" : t.id, t.kit | 0] : 0)) },
           });
       }
       peers(t) {
@@ -34687,6 +34741,7 @@ void main(){vec2 dir=vU-sc; vec3 c=texture2D(t,vU).rgb; float jit=rnd(gl_FragCoo
           let l = o.L;
           if (l && Array.isArray(l.s) && (l.n === 2 || l.n === 6) && l.s.length === l.n) {
             ((this.n = l.n),
+              typeof l.c == "string" && Object.hasOwn(zl, l.c) && (this.court = l.c),
               (this.seats = l.s.map((c) =>
                 Array.isArray(c) && typeof c[0] == "string"
                   ? { id: c[0], kit: xo(c[1]) && c[1] >= 0 && c[1] < this.kits ? c[1] | 0 : 0 }
@@ -34768,6 +34823,10 @@ void main(){vec2 dir=vU-sc; vec3 c=texture2D(t,vU).rgb; float jit=rnd(gl_FragCoo
             ((this.out && t - this.out > n) || t - this.at > 4e4) &&
             (this.match ? this.fail("gone") : ((this.boss = null), (this.sat = !1), (this.out = 0), (this.state = "wait"), (this.t0 = t)));
       }
+      // 3대3은 늘 공식 농구장, 1대1은 방장이 고른 코트
+      get map() {
+        return this.n === 6 ? "arena" : this.court;
+      }
       get slow() {
         return !this.host && this.state === "wait" && yo() - this.t0 > 6e3;
       }
@@ -34775,6 +34834,497 @@ void main(){vec2 dir=vU-sc; vec3 c=texture2D(t,vU).rgb; float jit=rnd(gl_FragCoo
         return this.match && (this.host ? this.match.wait : this.match.late > 120);
       }
     };
+  // ---------------------------------------------------------------- 계정 없이 친구와 잇기
+  // 통로를 여러 개 동시에 연다. 하나만 뚫려도 게임이 된다.
+  //   1) 직접 연결(WebRTC): 가장 빠르다. 붙으면 이걸 쓴다.
+  //   2) 공개 MQTT 중계 여러 곳: 서로를 찾고, 직접 연결이 막힌 망에서는 게임 신호도 나른다.
+  //   3) PeerJS: 중계가 모두 막혔을 때의 예비 통로.
+  // 보내는 값마다 번호를 붙여서 같은 소식이 여러 통로로 와도 가장 새 것만 받아들인다.
+  // 중계로 나가는 내용은 방 번호로 만든 열쇠로 잠근다. 이름이나 계정 정보는 보내지 않는다.
+  var NET = {
+    brokers: [
+      "wss://broker.emqx.io:8084/mqtt",
+      "wss://broker.hivemq.com:8884/mqtt",
+      "wss://mqtt.eclipseprojects.io:443/mqtt",
+      "wss://test.mosquitto.org:8081/mqtt",
+    ],
+    ice: [
+      { urls: ["stun:stun.l.google.com:19302", "stun:stun.cloudflare.com:3478"] },
+      { urls: ["turn:eu-0.turn.peerjs.com:3478", "turn:us-0.turn.peerjs.com:3478"], username: "peerjs", credential: "peerjsp" },
+    ],
+    rtc: !0,
+    peer: {},
+  };
+  // 아주 작은 MQTT 3.1.1 클라이언트 (QoS 0만)
+  function mqttPipe(url, topic, onMsg, onUp) {
+    let ws = null,
+      buf = new Uint8Array(0),
+      dead = !1,
+      tries = 0,
+      ping = 0,
+      late = 0,
+      wait = 0,
+      heard = 0,
+      enc = new TextEncoder(),
+      str = (s) => {
+        let b = enc.encode(s);
+        return [b.length >> 8, b.length & 255, ...b];
+      },
+      pkt = (head, ...parts) => {
+        let n = parts.reduce((a, b) => a + b.length, 0),
+          len = [],
+          x = n;
+        do {
+          let d = x % 128;
+          x = (x - d) / 128;
+          len.push(x ? d | 128 : d);
+        } while (x);
+        let out = new Uint8Array(1 + len.length + n);
+        out[0] = head;
+        out.set(len, 1);
+        let o = 1 + len.length;
+        for (let p of parts) {
+          out.set(p, o);
+          o += p.length;
+        }
+        return out;
+      },
+      send = (b) => {
+        try {
+          ws && ws.readyState === 1 && ws.send(b);
+        } catch {}
+      },
+      pipe = { up: !1, score: 0, url },
+      again = () => {
+        dead || ((wait = setTimeout(open, Math.min(12e3, 700 * 1.7 ** tries) + Math.random() * 400)), tries++);
+      },
+      handle = (type, flags, b) => {
+        if (type === 2) b[1] === 0 ? send(pkt(0x82, [0, 1], str(topic.sub), [0])) : ws.close();
+        else if (type === 9) {
+          pipe.up = !0;
+          tries = 0;
+          clearTimeout(late);
+          onUp(pipe);
+        } else if (type === 3) {
+          let n = (b[0] << 8) | b[1];
+          onMsg(b.subarray(2 + n + ((flags >> 1) & 3 ? 2 : 0)), pipe);
+        }
+      };
+    function open() {
+      if (dead) return;
+      clearTimeout(wait);
+      clearTimeout(late);
+      clearInterval(ping);
+      buf = new Uint8Array(0);
+      let me;
+      try {
+        me = ws = new WebSocket(url, "mqtt");
+      } catch {
+        return again();
+      }
+      me.binaryType = "arraybuffer";
+      late = setTimeout(() => pipe.up || me.close(), 9e3);
+      me.onopen = () => {
+        heard = Date.now();
+        send(pkt(0x10, str("MQTT"), [4, 2, 0, 30], str("nc" + Ea() + Ea())));
+        ping = setInterval(() => {
+          send(new Uint8Array([0xc0, 0]));
+          Date.now() - heard > 4e4 && me.close();
+        }, 13e3);
+      };
+      me.onmessage = (e) => {
+        if (me !== ws) return;
+        heard = Date.now();
+        let add = new Uint8Array(e.data),
+          all = new Uint8Array(buf.length + add.length);
+        all.set(buf);
+        all.set(add, buf.length);
+        for (;;) {
+          let len = 0,
+            mul = 1,
+            i = 1,
+            ok = !1;
+          for (; i < all.length && i < 5;) {
+            let d = all[i++];
+            len += (d & 127) * mul;
+            mul *= 128;
+            if (!(d & 128)) {
+              ok = !0;
+              break;
+            }
+          }
+          if (!ok || all.length < i + len) break;
+          let head = all[0],
+            body = all.subarray(i, i + len);
+          all = all.subarray(i + len);
+          handle(head >> 4, head & 15, body);
+        }
+        buf = all.slice();
+      };
+      me.onclose = me.onerror = () => {
+        if (me !== ws) return;
+        ws = null;
+        pipe.up = !1;
+        clearInterval(ping);
+        clearTimeout(late);
+        try {
+          me.close();
+        } catch {}
+        again();
+      };
+    }
+    pipe.pub = (bytes) => pipe.up && send(pkt(0x30, str(topic.pub), bytes));
+    // 화면을 다시 켰을 때: 죽은 연결을 기다리지 않고 바로 새로 연다
+    pipe.kick = (hard) => {
+      if (dead || (pipe.up && !hard)) return;
+      let old = ws;
+      ws = null;
+      pipe.up = !1;
+      tries = 0;
+      try {
+        old && old.close();
+      } catch {}
+      open();
+    };
+    pipe.close = () => {
+      dead = !0;
+      clearTimeout(wait);
+      clearTimeout(late);
+      clearInterval(ping);
+      try {
+        ws && ws.close();
+      } catch {}
+    };
+    open();
+    return pipe;
+  }
+  async function freeRoom(code, t) {
+    let cfg = { ...NET, ...(window.__net || {}) },
+      host = t.host,
+      id = "p" + Ea() + Ea(),
+      enc = new TextEncoder(),
+      dec = new TextDecoder(),
+      sub = globalThis.crypto && crypto.subtle,
+      room = "nc2-" + code,
+      key = null;
+    // 방 번호를 그대로 드러내지 않고, 내용도 번호를 아는 사람만 읽게 잠근다
+    if (sub) {
+      let raw = await sub.importKey("raw", enc.encode("neoncourt" + code), "PBKDF2", !1, ["deriveBits", "deriveKey"]),
+        how = (s) => ({ name: "PBKDF2", hash: "SHA-256", salt: enc.encode("neoncourt-2-" + s), iterations: 2e4 }),
+        bits = new Uint8Array(await sub.deriveBits(how("room"), raw, 128));
+      room = "nc2" + [...bits].map((b) => b.toString(16).padStart(2, "0")).join("");
+      key = await sub.deriveKey(how("key"), raw, { name: "AES-GCM", length: 256 }, !1, ["encrypt", "decrypt"]);
+    }
+    let seal = async (o) => {
+        let b = enc.encode(JSON.stringify(o));
+        if (!key) return b;
+        let iv = crypto.getRandomValues(new Uint8Array(12)),
+          c = new Uint8Array(await sub.encrypt({ name: "AES-GCM", iv }, key, b)),
+          out = new Uint8Array(12 + c.length);
+        out.set(iv);
+        out.set(c, 12);
+        return out;
+      },
+      unseal = async (b) => {
+        if (key) b = await sub.decrypt({ name: "AES-GCM", iv: b.slice(0, 12) }, key, b.slice(12));
+        return JSON.parse(dec.decode(b));
+      },
+      heavy = { g: 1, i: 1 },
+      peers = new Map(),
+      gone = new Map(),
+      mine = {},
+      q = 0,
+      m = 0,
+      dead = !1,
+      born = Date.now(),
+      dirty = new Set(),
+      soon = 0,
+      relayDirty = new Set(),
+      relaySoon = 0,
+      relayAt = 0,
+      pipes = [],
+      pj = null,
+      now = () => Date.now(),
+      direct = (p) => (p.dc && p.dc.readyState === "open" ? p.dc : p.pj && p.pj.open ? p.pj : null),
+      pack = (keys, more) => ({ i: id, h: host ? 1 : 0, m: ++m, k: Object.fromEntries([...keys].filter((k) => mine[k]).map((k) => [k, mine[k]])), ...more }),
+      light = () => Object.keys(mine).filter((k) => !heavy[k]),
+      // 가장 먼저 소식을 전해 준 중계가 가장 빠른 중계다
+      best = () => pipes.filter((p) => p.up).sort((a, b) => b.score - a.score)[0],
+      relay = async (o, all) => {
+        let b = await seal(o);
+        if (all || o.m % 7 === 0) for (let p of pipes) p.pub(b);
+        else best()?.pub(b);
+      },
+      tell = (p, o) => {
+        let c = direct(p);
+        if (!c) return !1;
+        try {
+          (c.bufferedAmount || c.bufferSize || 0) < 6e4 && c.send(JSON.stringify(o));
+        } catch {
+          return !1;
+        }
+        return !0;
+      },
+      lonely = () => (host ? [...peers.values()].some((p) => !direct(p)) : ![...peers.values()].some((p) => p.h && direct(p))),
+      flush = () => {
+        soon = 0;
+        if (dead) return;
+        if (dirty.size) {
+          let o = pack(dirty);
+          for (let p of peers.values()) (host || p.h) && tell(p, o);
+          if (lonely() || !peers.size) for (let k of dirty) relayDirty.add(k);
+          dirty.clear();
+        }
+        relayFlush();
+      },
+      relayFlush = () => {
+        if (dead || !relayDirty.size || relaySoon) return;
+        let hot = [...relayDirty].every((k) => heavy[k]),
+          left = hot ? 48 - (now() - relayAt) : 0;
+        if (left > 0) {
+          relaySoon = setTimeout(() => {
+            relaySoon = 0;
+            relayFlush();
+          }, left);
+          return;
+        }
+        relayAt = now();
+        let o = pack(relayDirty);
+        relayDirty.clear();
+        relay(o, !hot);
+      },
+      emit = () => dead || t.peers([...peers.values()].map((p) => ({ id: p.id, f: p.f }))),
+      drop = (p) => {
+        peers.delete(p.id);
+        try {
+          p.pc && p.pc.close();
+          p.pj && p.pj.close();
+        } catch {}
+      },
+      take = (o, via, conn) => {
+        if (dead || !o || typeof o.i != "string" || o.i === id || o.i.length > 20 || (host && o.h) || (!host && !o.h)) return;
+        if (gone.has(o.i) && !(o.m > gone.get(o.i))) return;
+        let p = peers.get(o.i);
+        if (!p) {
+          if (o.x || peers.size > 11) return;
+          peers.set(o.i, (p = { id: o.i, h: o.h, f: {}, q: {}, got: new Set(), n: 0, stash: {}, dialAt: 0 }));
+          relay(pack(light()), !0);
+          host || dial(p);
+        }
+        p.at = now();
+        if (conn) p.pj = conn;
+        let first = !p.got.has(o.m);
+        if (first) {
+          p.got.add(o.m);
+          p.got.size > 160 && p.got.delete(p.got.values().next().value);
+          if (via) for (let b of pipes) b.score = b.score * 0.94 + (b === via ? 1 : 0);
+        }
+        if (o.x) {
+          gone.set(p.id, o.m);
+          drop(p);
+          emit();
+          // 방장이 창을 닫으면 그 경기는 되살릴 수 없으니 오래 기다리게 하지 않는다
+          host || setTimeout(() => dead || [...peers.values()].some((x) => x.h) || (stop(), t.fail("gone")), 2500);
+          return;
+        }
+        let fresh = !1;
+        for (let k in o.k || {}) {
+          let v = o.k[k];
+          Array.isArray(v) && !(v[0] <= p.q[k]) && ((p.q[k] = v[0]), (p.f = { ...p.f, [k]: v[1] }), (fresh = !0));
+        }
+        first && o.s && o.s[0] === id && signal(p, o.s[1]);
+        fresh && emit();
+      },
+      text = (s, conn) => {
+        try {
+          take(JSON.parse(s), null, conn);
+        } catch {}
+      },
+      // ---- 직접 연결(WebRTC). 손님이 걸고 방장이 받는다
+      sig = (p, s) => relay({ i: id, h: host ? 1 : 0, m: ++m, s: [p.id, s] }, !0),
+      wire = (p, dc) => {
+        p.dc = dc;
+        dc.onopen = () => {
+          tell(p, pack(Object.keys(mine)));
+        };
+        dc.onmessage = (e) => text(e.data);
+        dc.onclose = () => {
+          p.dc === dc && ((p.dc = null), (p.dialAt = Math.min(p.dialAt, now() - 6e3)));
+        };
+      },
+      fresh = (p, n) => {
+        try {
+          p.pc && ((p.pc.onicecandidate = null), p.pc.close());
+        } catch {}
+        let pc = (p.pc = new RTCPeerConnection({ iceServers: cfg.ice }));
+        p.n = n;
+        p.dc = null;
+        p.set = !1;
+        pc.onicecandidate = (e) => e.candidate && p.pc === pc && sig(p, { n, c: e.candidate.toJSON() });
+        pc.onconnectionstatechange = () => {
+          p.pc === pc && pc.connectionState === "failed" && ((p.dc = null), (p.dialAt = Math.min(p.dialAt, now() - 6e3)));
+        };
+        return pc;
+      },
+      dial = async (p) => {
+        if (host || !cfg.rtc || !window.RTCPeerConnection || dead) return;
+        p.dialAt = now();
+        try {
+          let n = p.n + 1,
+            pc = fresh(p, n);
+          wire(p, pc.createDataChannel("court", { ordered: !1, maxRetransmits: 0 }));
+          await pc.setLocalDescription(await pc.createOffer());
+          p.pc === pc && sig(p, { n, d: { type: pc.localDescription.type, sdp: pc.localDescription.sdp } });
+        } catch {}
+      },
+      signal = async (p, s) => {
+        if (!cfg.rtc || !window.RTCPeerConnection || !s || typeof s.n != "number") return;
+        try {
+          if (s.d && s.d.type === "offer" && host && s.n > p.n) {
+            let pc = fresh(p, s.n);
+            pc.ondatachannel = (e) => wire(p, e.channel);
+            await pc.setRemoteDescription(s.d);
+            await pc.setLocalDescription(await pc.createAnswer());
+            if (p.pc !== pc) return;
+            p.set = !0;
+            sig(p, { n: s.n, d: { type: pc.localDescription.type, sdp: pc.localDescription.sdp } });
+          } else if (s.d && s.d.type === "answer" && !host && s.n === p.n && p.pc.signalingState === "have-local-offer") {
+            await p.pc.setRemoteDescription(s.d);
+            p.set = !0;
+          } else if (s.c) (p.stash[s.n] ||= []).push(s.c);
+          if (p.set && p.stash[p.n]) for (let c of p.stash[p.n].splice(0)) p.pc.addIceCandidate(c).catch(() => {});
+        } catch {}
+      },
+      // ---- PeerJS 예비 통로
+      ring = () => {
+        if (dead || pj || !window.Peer || !cfg.peer) return;
+        let me,
+          redo = () => {
+            if (pj !== me) return;
+            pj = null;
+            try {
+              me.destroy();
+            } catch {}
+            dead || setTimeout(ring, 5e3);
+          },
+          hook = (c) => {
+            c.on("data", (d) => typeof d == "string" && text(d, c));
+            c.on("open", () => {
+              try {
+                c.send(JSON.stringify(pack(Object.keys(mine))));
+              } catch {}
+            });
+          };
+        try {
+          let o = { debug: 0, config: { iceServers: cfg.ice }, ...cfg.peer };
+          me = pj = host ? new Peer(room, o) : new Peer(o);
+        } catch {
+          return;
+        }
+        me.on("connection", hook);
+        me.on("open", () => host || lonely() && hook(me.connect(room, { reliable: !1, serialization: "raw" })));
+        me.on("error", redo);
+        me.on("disconnected", redo);
+      };
+    let topicH = room + "/h",
+      topicA = room + "/a",
+      topic = host ? { sub: topicH, pub: topicA } : { sub: topicA, pub: topicH };
+    pipes = cfg.brokers.map((u) =>
+      mqttPipe(
+        u,
+        topic,
+        (b, via) => {
+          let copy = b.slice();
+          unseal(copy).then(
+            (o) => take(o, via),
+            () => {},
+          );
+        },
+        () => Object.keys(mine).length && relay(pack(light()), !0),
+      ),
+    );
+    if (host) ring();
+    let n = 0,
+      beat = setInterval(() => {
+        n++;
+        let at = now(),
+          lost = !1,
+          alone = lonely();
+        for (let p of [...peers.values()]) at - p.at > 7e3 && (drop(p), (lost = !0));
+        lost && emit();
+        let o = pack(light());
+        for (let p of peers.values()) tell(p, o);
+        (alone || n % 4 === 0) && relay(pack(light()), !0);
+        if (!host) {
+          for (let p of peers.values()) direct(p) || (at - p.dialAt > (p.n < 3 ? 8e3 : 2e4) && dial(p));
+          n >= 3 && alone && ring();
+        }
+        // 어느 통로도 열리지 않으면 인터넷 문제다
+        at - born > 25e3 && !pipes.some((p) => p.up) && !(pj && pj.open) && !peers.size && (stop(), t.fail("net"));
+      }, 1e3),
+      hidAt = 0,
+      wake = () => {
+        if (document.visibilityState === "hidden") {
+          hidAt = now();
+          return;
+        }
+        let long = now() - hidAt > 12e3;
+        hidAt = now();
+        for (let p of pipes) p.kick(long);
+        for (let p of peers.values()) {
+          p.at = now();
+          host || direct(p) || dial(p);
+        }
+      },
+      bye = (e) => {
+        if (e && e.persisted) return;
+        let o = { i: id, h: host ? 1 : 0, m: ++m, x: 1 };
+        for (let p of peers.values()) tell(p, o);
+        relay(o, !0);
+      },
+      stop = () => {
+        dead = !0;
+        clearInterval(beat);
+        clearTimeout(soon);
+        clearTimeout(relaySoon);
+        document.removeEventListener("visibilitychange", wake);
+        removeEventListener("online", wake);
+        removeEventListener("pagehide", bye);
+        setTimeout(() => {
+          for (let p of pipes) p.close();
+          for (let p of peers.values()) drop(p);
+          try {
+            pj && pj.destroy();
+          } catch {}
+        }, 400);
+      };
+    document.addEventListener("visibilitychange", wake);
+    addEventListener("online", wake);
+    addEventListener("pagehide", bye);
+    let out = {
+      id,
+      put(d) {
+        if (dead) return;
+        for (let k in d) {
+          mine[k] = [++q, d[k]];
+          dirty.add(k);
+        }
+        soon ||= setTimeout(flush, 0);
+      },
+      close() {
+        dead || (bye(), stop());
+      },
+      // 지금 어떤 길로 이어졌는지 (화면 표시와 시험용)
+      get how() {
+        let p = [...peers.values()];
+        return !p.length ? "" : p.every((x) => x.dc && x.dc.readyState === "open") ? "직접" : p.every(direct) ? "예비" : "중계";
+      },
+      get pipes() {
+        return pipes.map((p) => [p.url, p.up, p.score]);
+      },
+    };
+    return out;
+  }
   var Dw = /hand|thumb|index|middle|ring|pinky|finger|head|neck/i;
   function zw(i, t, e, n) {
     let s = i.attributes.position,
@@ -35303,7 +35853,7 @@ varying vec3 gN,gV;`,
     Sa = () => ["menu", "select", "locker", "lobby", "enter"].includes(nt) || (nt === "help" && Ou === "menu"),
     Cr = new qr(),
     Zl = new Ks("#b8ff3a", 0, 9, 1.8),
-    $r = Aa.get("map") in zl ? Aa.get("map") : rn.get("map", "night"),
+    $r = Aa.get("map") in zl ? Aa.get("map") : rn.get("map", "arena"),
     En,
     me,
     es,
@@ -35397,6 +35947,8 @@ varying vec3 gN,gV;`,
       (En.outputColorSpace = Rn),
       (En.info.autoReset = !1),
       (We = new dn(40, 1, 0.12, 240)),
+      // 1번 층 = 관중. 바닥 반사 카메라는 이 층을 보지 않아서 한 번만 그린다
+      We.layers.enable(1),
       bakeBall(En, fi.low),
       (es = new xa(En, fi)),
       Cr.add(Zl),
@@ -35460,8 +36012,8 @@ varying vec3 gN,gV;`,
       (nt = "lobby"),
       (Yp = 0),
       (Kl = 0),
-      zr(i === 6 ? "arena" : "night"),
-      (xt = new Pu({ n: i, code: t, kit: Bi[0], kits: wo.length })));
+      (xt = new Pu({ n: i, code: t, kit: Bi[0], kits: wo.length, court: rn.get("duel", "arena") })),
+      zr(xt.map));
   }
   function gx() {
     (xt && xt.close(), (xt = null), (mn = 0), (Dr.visible = !1), Ke.clear());
@@ -35471,7 +36023,7 @@ varying vec3 gN,gV;`,
     (zr($r), La([ar]), Hp(ar.g, !1), Hi(), (nt = "menu"), (fe = 0));
   }
   function Gw() {
-    (zr(xt.n === 6 ? "arena" : "night"), (mn = xt.me));
+    (zr(xt.map), (mn = xt.me));
     let i = ot.players[mn].tm,
       t = Bi[0],
       e = xt.n === 2 && xt.seats[1 - mn] ? xt.seats[1 - mn].kit : 1,
@@ -35509,7 +36061,7 @@ varying vec3 gN,gV;`,
       return;
     }
     (xt.news && (xt.news === "in" ? ct.coin(3) : nt === "play" && Z.pop("친구가 나가서 컴퓨터가 대신해요", { c: Nt }), (xt.news = "")),
-      nt === "lobby" && me.kind !== (xt.n === 6 ? "arena" : "night") && zr(xt.n === 6 ? "arena" : "night"),
+      nt === "lobby" && me.kind !== xt.map && zr(xt.map),
       xt.host && xt.n === 2 && !xt.match && xt.seats[1] && xt.net ? ((Kl ||= hn + 1.8), hn > Kl && ((Kl = 0), xt.begin())) : (Kl = 0),
       xt.state === "wait" &&
         !xt.match &&
@@ -35536,6 +36088,10 @@ varying vec3 gN,gV;`,
       xt.begin();
       return;
     }
+    if (i[0] === "m" && zl[i.slice(1)]) {
+      ((xt.court = i.slice(1)), rn.set("duel", xt.court), xt.show(), (Si = 1), zr(xt.map));
+      return;
+    }
     if (i[0] === "s") {
       xt.pick(+i.slice(1));
       return;
@@ -35553,6 +36109,11 @@ varying vec3 gN,gV;`,
           } catch {}
           s.remove();
         };
+      // 휴대폰과 태블릿에서는 카카오톡 같은 앱으로 바로 보내는 창을 연다
+      if (qe && Ta === "free" && navigator.share) {
+        navigator.share({ title: "네온 코트", text: "나랑 1대1 하자! 누르면 바로 들어와져", url: t }).then(e, (s) => s && s.name === "AbortError" || n());
+        return;
+      }
       try {
         navigator.clipboard.writeText(t).then(e, n);
       } catch {
@@ -36806,7 +37367,7 @@ varying vec3 gN,gV;`,
     }
     if (
       (nt === "menu" && Z.menu(bo(), fe, hn),
-      nt === "lobby" && xt && Kg(Z, xt, { copied: Yp > hn, t: hn }),
+      nt === "lobby" && xt && Kg(Z, xt, { copied: Yp > hn, t: hn, touch: qe }),
       nt === "enter" && Wg(Z, Ur),
       nt === "over" && xt && ot.winner >= 0)
     ) {

@@ -73,7 +73,8 @@
     return t;
   }
   // 앉아 있는 관중 한 명. aP: 0 윗옷 1 피부 2 머리카락 3 바지 4 신발, aA: 팔이면 좌우(-1, 1)
-  function seatedFan(seg) {
+  // far: 뒷줄용. 삼각형을 3분의 1로 줄인 몸
+  function seatedFan(seg, far) {
     let out = [],
       add = (g, part, arm = 0) => {
         g = g.index ? g.toNonIndexed() : g;
@@ -86,14 +87,16 @@
       limb = (a, b, r0, r1, part, arm) => {
         let d = Fe(b[0] - a[0], b[1] - a[1], b[2] - a[2]),
           L = d.length(),
-          g = new li(r1, r0, L, seg, 1, !1);
+          g = new li(r1, r0, L, far ? 4 : seg, 1, !0);
         g.applyQuaternion(new ln().setFromUnitVectors(Fe(0, 1, 0), d.normalize()));
         g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
         add(g, part, arm);
       };
     add(
       new hl(
-        [
+        far
+          ? [new Tt(0.17, 0.42), new Tt(0.165, 0.66), new Tt(0.195, 0.9), new Tt(0.05, 1.03)]
+          : [
           [0.01, 0.4],
           [0.165, 0.42],
           [0.172, 0.52],
@@ -103,21 +106,21 @@
           [0.15, 0.985],
           [0.06, 1.02],
         ].map((o) => new Tt(...o)),
-        seg + 3,
+        far ? 6 : seg + 3,
       )
         .scale(1, 1, 0.64)
         .translate(0, 0, 0.0),
       0,
     );
-    add(new li(0.05, 0.055, 0.12, seg).translate(0, 1.05, 0.01), 1);
-    add(new yn(0.1, seg + 3, 7).scale(0.86, 1.18, 1).translate(0, 1.19, 0.025), 1);
-    add(new yn(0.108, seg + 3, 5, 0, 7, 0, 1.75).rotateX(-0.42).scale(0.9, 1.16, 1.02).translate(0, 1.2, 0.012), 2);
+    far || add(new li(0.05, 0.055, 0.12, seg, 1, !0).translate(0, 1.05, 0.01), 1);
+    add(new yn(0.1, far ? 6 : seg + 3, far ? 4 : 7).scale(0.86, 1.18, 1).translate(0, 1.19, 0.025), 1);
+    add(new yn(0.108, far ? 6 : seg + 3, far ? 3 : 5, 0, 7, 0, 1.75).rotateX(-0.42).scale(0.9, 1.16, 1.02).translate(0, 1.2, 0.012), 2);
     for (let o of [-1, 1]) {
       limb([o * 0.2, 0.93, 0], [o * 0.25, 0.68, 0.06], 0.058, 0.046, 0, o);
       limb([o * 0.25, 0.68, 0.06], [o * 0.16, 0.56, 0.3], 0.04, 0.032, 1, o);
       limb([o * 0.085, 0.47, -0.02], [o * 0.12, 0.48, 0.42], 0.088, 0.066, 3);
       limb([o * 0.12, 0.5, 0.42], [o * 0.12, 0.05, 0.46], 0.06, 0.045, 3);
-      add(bn(0.085, 0.07, 0.24).translate(o * 0.12, 0.035, 0.52), 4);
+      far || add(bn(0.085, 0.07, 0.24).translate(o * 0.12, 0.035, 0.52), 4);
     }
     return Er(out);
   }
@@ -286,17 +289,22 @@
         c.setMatrixAt(k, R.matrix);
       });
       c.frustumCulled = !1;
+      c.layers.set(1);
       n.add(c);
     }
     {
-      let geo = seatedFan(low ? 5 : 6),
-        N = fans.length,
+      s.u = { uT: s.time, uEx: { value: 0 } };
+      let cut = low ? 2 : 4;
+      for (let far of [!1, !0]) {
+      let fans2 = fans.filter((v) => v[4] >= cut === far),
+        geo = seatedFan(low ? 5 : 6, far),
+        N = fans2.length,
         mat = new Ae({ roughness: 0.88, envMapIntensity: 0.55 }),
         mesh = new ai(geo, mat, N),
         seed = new Float32Array(N * 4),
         shirts = ["#a3182b", "#a3182b", "#c2283a", "#14306e", "#1d3f8c", "#e9e9e6", "#d8d6cf", "#1a1b1f", "#24262c", "#3d4048", "#6b6f78", "#7d5a3a", "#355c4a", "#8b2f55"],
-        u = (s.u = { uT: s.time, uEx: { value: 0 } });
-      fans.forEach(([x, y, z, b, row], k) => {
+        u = s.u;
+      fans2.forEach(([x, y, z, b, row], k) => {
         R.position.set(x + (r() - 0.5) * 0.06, y, z + (r() - 0.5) * 0.06);
         R.rotation.y = b + (r() - 0.5) * 0.5;
         R.scale.setScalar(0.95 + r() * 0.14);
@@ -338,8 +346,9 @@ varying float vP2; varying vec4 vS4;`,
           );
       };
       mesh.frustumCulled = !1;
+      mesh.layers.set(1);
       n.add(mesh);
-      s.stand = mesh;
+      }
     }
     // 둥근 네모 고리: 코너 관중석, 띠 전광판, 스위트룸, 2층 관중석
     let ring = (hx, hz, rad, out0, y0, out1, y1, rep, mat) => {
@@ -416,7 +425,7 @@ varying float vP2; varying vec4 vS4;`,
             vertexShader: "varying vec2 vU; varying float vD; void main(){vU=uv; vec4 p=modelViewMatrix*vec4(position,1.); vD=-p.z; gl_Position=projectionMatrix*p;}",
             // 가끔 휴대폰 플래시가 터진다
             fragmentShader:
-              "varying vec2 vU; varying float vD; uniform sampler2D t; uniform float uT,uEx,k; float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z);} void main(){vec2 g=vec2(vU.x*96.,vU.y*11.); vec2 c=floor(g); float hop=uEx*.10*abs(sin(uT*7.+h(c)*6.3)); vec3 a=texture2D(t,vU-vec2(0.,hop/11.)).rgb; a*=k*mix(1.,.35,vU.y); vec2 q=fract(g)-.5; float fl=step(.9985-.004*uEx,h(c+floor(uT*9.)*vec2(.37,.71)))*exp(-dot(q*vec2(1.,1.6),q*vec2(1.,1.6))*40.); gl_FragColor=vec4(a+vec3(.9,.95,1.)*fl*5.,1.);}",
+              "varying vec2 vU; varying float vD; uniform sampler2D t; uniform float uT,uEx,k; float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z);} void main(){vec2 g=vec2(vU.x*96.,vU.y*11.); vec2 c=floor(g); float hop=uEx*.10*abs(sin(uT*7.+h(c)*6.3)); vec3 a=texture2D(t,vU-vec2(0.,hop/11.)).rgb; a*=k*mix(1.,.35,vU.y); vec2 q=fract(g)-.5; float fl=step(.9985-.004*uEx,h(c+floor(uT*9.)*vec2(.37,.71)))*exp(-dot(q*vec2(1.,1.6),q*vec2(1.,1.6))*40.); gl_FragColor=vec4(a+vec3(.9,.95,1.)*fl*1.5,1.);}",
           });
       ring(9.8, 17.1, 1.2, 1.1, 0.02, low ? 6.2 : 8, low ? 3.0 : 3.75, 30, crowd(0.16));
       ring(9.8, 17.1, 1.2, 11.5, 6.4, 22, 13.2, 34, crowd(0.13));

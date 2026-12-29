@@ -272,6 +272,22 @@
         s = n.parent.isBone ? this.w[n.parent.name] : null;
       ((this.w[t] = e), n.quaternion.copy(s ? s.clone().invert() : this.armInv).multiply(e));
     }
+    // 팔꿈치와 무릎이 향하는 쪽은 한 순간에 뒤집힐 수 없다. 몸통을 기준으로 도는 속도를 사람 관절 수준으로 묶는다
+    steady(t, e, n) {
+      let s = (this.pk ||= {}),
+        r = this.w[t.startsWith("upArm") ? "chest" : "pelvis"],
+        o = this.dt ?? 0;
+      if (s[t] && !this.fresh) {
+        let l = s[t].clone().applyQuaternion(r);
+        if ((l.addScaledVector(n, -l.dot(n)), l.lengthSq() > 0.02)) {
+          l.normalize();
+          let a = Math.atan2(n.dot(ze().crossVectors(l, e)), l.dot(e)),
+            c = 15 * o;
+          e = l.applyAxisAngle(n, tt(a * (1 - Math.exp(-o * 34)), -c, c));
+        }
+      }
+      return ((s[t] = e.clone().applyQuaternion(r.clone().invert())), e);
+    }
     limb(t, e, n, s, r, o, l, a, c) {
       let u = e.clone().sub(t),
         h = tt(u.length(), Math.abs(n - s) + 0.01, n + s - 0.002),
@@ -280,6 +296,7 @@
         m = Math.sqrt(Math.max(0, n * n - p * p)),
         x = r.clone().addScaledVector(d, -r.dot(d));
       (x.lengthSq() < 1e-6 && x.set(0, 0, 1), x.normalize());
+      x = this.steady(o, x, d);
       let g = t.clone().addScaledVector(d, p).addScaledVector(x, m),
         f = t.clone().addScaledVector(d, h);
       for (let [y, v, b, _] of [
@@ -1252,8 +1269,8 @@
                     "layup",
                     Ms(
                       [
-                        [Math.max(0, a.tj - 0.44), 0.18],
-                        [a.tj, 0.9],
+                        [Math.max(0, a.tj - 0.46), 0.18],
+                        [a.tj - 0.045, 0.9],
                         [a.tc, 1.35],
                       ],
                       a.t,
@@ -1269,8 +1286,9 @@
               ((y = $l(L, bs(dp(this.keys, a.t)), z)),
                 (y.c = L.c),
                 (y.pr[0] = Math.min(y.pr[0] + 0.14 * V(a.tj - 0.34, a.tj - 0.16, a.t) * (1 - z), j(0.52, 2, z))));
-              let O = V(a.tj - 0.24, a.tj - 0.1, a.t) * (1 - V(a.tj - 0.06, a.tj + 0.03, a.t));
-              ((y.P[1] -= 0.13 * O), (y.pr[0] += 0.1 * O));
+              // 무릎을 굽혔다가, 발이 떨어지기 전에 다리를 다 편다
+              let O = V(a.tj - 0.28, a.tj - 0.15, a.t) * (1 - V(a.tj - 0.13, a.tj - 0.01, a.t));
+              ((y.P[1] -= 0.11 * O), (y.pr[0] += 0.1 * O));
             }
           }
           a.sg && (this.swing(y, e, a), a.drop || (v = "swing"), (w = 0.24));
@@ -1305,7 +1323,7 @@
               T > 0.85 || ["hesi", "jab", "sizeup", "stutter", "hesiesc"].includes(a.n)
                 ? { x: 0, y: 2.6, z: 0 }
                 : { x: e.x * 0.5, y: 1.3, z: e.z - 4 }),
-            (w = v === "stutgo" ? 0.32 : ms(a).n === "legs" ? 0.09 : ["snatch", "stutter", "hesiesc"].includes(a.n) ? 0.22 : 0.16));
+            (w = v === "stutgo" ? 0.32 : ms(a).n === "legs" ? 0.15 : ["snatch", "stutter", "hesiesc"].includes(a.n) ? 0.22 : 0.16));
         else if (c && a && a.n === "ready")
           ((y = vn("pump", 0.3)), (y.P[1] -= 0.02), (v = "ready"), (b = { x: 0, y: lt.rimY, z: 0 }), (w = 0.22));
         else if ((c && t.phase !== "check") || (c && s === "dribble")) ((y = this.loco(e, n, x, p, m, !0)), (b = { x: 0, y: 2.6, z: 0 }));
@@ -1477,6 +1495,8 @@
         ])
           A[P] = this.glide(P, A[P], n, H, L);
         ((this.rig.ease = (P, H) => H.fromArray(this.glide("h" + P, H.toArray(), n, 0.07, 34))),
+          (this.rig.dt = n),
+          (this.rig.fresh = this.first),
           this.rig.apply(A, this.grip),
           (this.first = !1),
           this.g.position.set(e.x, e.y, e.z),

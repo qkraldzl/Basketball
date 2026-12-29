@@ -1,7 +1,7 @@
   var aw = `
 float h31(vec3 p){p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z);}
 float vn(vec3 p){vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}
-vec3 bumpN(vec3 n,float h){vec3 p=-vViewPosition,a=dFdx(p),b=dFdy(p); vec3 r1=cross(b,n),r2=cross(n,a); float d=dot(a,r1); vec3 g=sign(d)*(dFdx(h)*r1+dFdy(h)*r2); return normalize(abs(d)*n-g);}`;
+vec3 bumpN(vec3 n,float h){vec3 p=-vViewPosition,a=dFdx(p),b=dFdy(p); vec3 r1=cross(b,n),r2=cross(n,a); float d=dot(a,r1); if(abs(d)<1e-14) return n; vec3 g=sign(d)*(dFdx(h)*r1+dFdy(h)*r2); return normalize(abs(d)*n-g);}`;
   function po(i, { uni: t = {}, vp: e = "", sway: n = "", col: s = "", rough: r = "", nor: o = "", emi: l = "", pars: a = "", vn3 = "" }) {
     let c = i.onBeforeCompile;
     return (
@@ -137,19 +137,20 @@ varying vec3 vR,vRN;` + a,
       (s.jersey = po(
         new Je({
           color: "#fff",
-          roughness: 0.62,
+          roughness: 0.72,
           side: Ge,
-          sheen: 0.5,
-          sheenRoughness: 0.4,
-          sheenColor: t(i.base).lerp(t("#fff"), 0.4),
-          envMapIntensity: 0.7,
+          sheen: 0.16,
+          sheenRoughness: 0.55,
+          sheenColor: t(i.base).lerp(t("#fff"), 0.25),
+          specularIntensity: 0.45,
+          envMapIntensity: 0.55,
         }),
         {
           uni: { ...e, uA: { value: t(i.base) }, uB: { value: t(i.trim) }, uTex: { value: n } },
           pars: "uniform vec3 uA,uB; uniform sampler2D uTex;",
           sway:
             r(".80", "1.02", ".55") +
-            " transformed+=normal*(.004+.004*smoothstep(1.33,1.43,position.y)+.013*(1.-smoothstep(.82,.95,position.y)));",
+            " transformed+=normal*(.004+.004*smoothstep(1.33,1.43,position.y)+.022*(1.-smoothstep(.81,.93,position.y)));",
           col: `float ax=abs(vR.x); float hole=length((vec2(ax,min(vR.y,1.425))-vec2(.235,1.375))/vec2(.112,.150)); float nk=length((vR-vec3(0.,1.515,.028))/vec3(.094,.120,.13)); float cut=min(hole,nk); if(cut<1.||vR.y<.797) discard; ${o}
  float trim=max(1.-smoothstep(1.10,1.115,cut),1.-smoothstep(.812,.815,vR.y)); float pan=(1.-smoothstep(.030,.033,abs(vR.z+.006)-.10*(vR.y-1.05)*(vR.y-1.05)))*step(.10,ax)*step(vR.y,1.24); vec3 c=mix(uA,uB,max(trim,pan*.92)); float pin=step(.5,fract(ax*60.))*pan; c=mix(c,uA,pin*.35);
  vec2 tu=vec2((vR.x+.42)/.84,vR.y/1.85); if(vRN.z<0.) tu.x=.5+(1.-tu.x)*.5; else tu.x*=.5; vec4 k=texture2D(uTex,vec2(tu.x,1.-tu.y)); c=mix(c,k.rgb,k.a*(1.-trim)); diffuseColor.rgb=c*(.90+.10*weave)*(.84+.28*fd);`,
@@ -159,17 +160,18 @@ varying vec3 vR,vRN;` + a,
       (s.shorts = po(
         new Je({
           color: "#fff",
-          roughness: 0.55,
+          roughness: 0.7,
           side: Ge,
-          sheen: 0.5,
-          sheenRoughness: 0.4,
-          sheenColor: t(i.base).lerp(t("#fff"), 0.4),
-          envMapIntensity: 0.7,
+          sheen: 0.16,
+          sheenRoughness: 0.55,
+          sheenColor: t(i.base).lerp(t("#fff"), 0.25),
+          specularIntensity: 0.45,
+          envMapIntensity: 0.55,
         }),
         {
           uni: { ...e, uA: { value: t(i.base) }, uB: { value: t(i.trim) } },
           pars: "uniform vec3 uA,uB;",
-          sway: r(".51", ".84", "1.") + " transformed-=normal*.016*smoothstep(.775,.825,position.y);",
+          sway: r(".51", ".84", "1.") + " transformed-=normal*.018*smoothstep(.735,.805,position.y);",
           col: `if(vR.y>.865||vR.y<.522) discard; ${o} float hem=1.-smoothstep(.548,.551,vR.y); float sd=(1.-smoothstep(.034,.037,abs(vR.z+.004)-.10*max(0.,.70-vR.y)))*step(.14,abs(vR.x)); vec3 c=mix(uA,uB,max(hem,sd)); c=mix(c,uA,step(.555,vR.y)*(1.-smoothstep(.562,.564,vR.y))*sd); diffuseColor.rgb=c*(.90+.10*weave)*(.82+.30*fd);`,
           nor: "normal=bumpN(normal,fd*.0060+weave*.00012);",
         },

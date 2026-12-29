@@ -88,12 +88,14 @@
           r.skew && o.transform(1, 0, -0.18, 1, 0, 0),
           r.scale && o.scale(r.scale, r.scale),
           (o.globalAlpha = r.a ?? 1),
-          (o.font = `${r.w || 800} ${s * this.k}px ${gp}`),
+          (o.font = `${r.w || 800} ${Math.max(s * this.k, this.pad ? 11 : 0)}px ${gp}`),
           (o.textAlign = r.al || "left"),
           (o.textBaseline = r.base || "middle"),
           r.glow
             ? ((o.shadowColor = r.glow), (o.shadowBlur = (r.blur || 18) * this.k))
             : ((o.shadowColor = "rgba(0,0,0,.75)"), (o.shadowBlur = 6 * this.k), (o.shadowOffsetY = 1)),
+          // 밝은 마루 위에서도 읽히게 얇은 어두운 테두리를 두른다
+          me && me.look && !r.glow && ((o.strokeStyle = "rgba(6,8,18,.62)"), (o.lineWidth = Math.max(2, 3.4 * this.k)), (o.lineJoin = "round"), o.strokeText(t, 0, 0)),
           (o.fillStyle = r.c || "#fff"),
           o.fillText(t, 0, 0));
         let l = o.measureText(t).width;
@@ -320,9 +322,16 @@
       menu(t, e, n) {
         this.title(n);
         let s = this.k;
-        (t.forEach((r, o) => this.button(r.id, r.s, 92 * s, 300 * s + o * 72 * s, 430 * s, 58 * s, o === e, r.sub)),
-          this.pad ||
-            this.text("위아래 키와 Enter, 또는 마우스", 92 * s, 300 * s + t.length * 72 * s + 22 * s, 18, { w: 600, c: "#9aa3bd" }));
+        // 낮은 화면에서도 마지막 칸까지 보이게 칸 간격을 줄이고, 휴대폰을 눕히면 두 줄로 나눈다
+        let top = 292 * s,
+          left = this.h - top - (this.pad ? 18 : 60) * s,
+          two = this.pad && this.w > this.h && left / t.length < 46,
+          rows = two ? Math.ceil(t.length / 2) : t.length,
+          step = Math.min((two ? 104 : 72) * s, left / rows);
+        (t.forEach((r, o) =>
+          this.button(r.id, r.s, (92 + (two ? ((o / rows) | 0) * 452 : 0)) * s, top + (o % rows) * step, 430 * s, step * 0.82, o === e, r.sub),
+        ),
+          this.pad || this.text("위아래 키와 Enter, 또는 마우스", 92 * s, top + rows * step + 24 * s, 18, { w: 600, c: "#9aa3bd" }));
       }
       shade(t = 0.6) {
         ((this.g.fillStyle = `rgba(5,6,16,${t})`), this.g.fillRect(0, 0, this.w, this.h));
@@ -653,9 +662,9 @@
     if (
       (t.host && !t.solo
         ? (i.text(t.code.replace(/(...)(...)/, "$1 $2"), o, 186 * n, 84, { al: "center", w: 900, c: _e, glow: _e, blur: 22 }),
-          i.text("친구에게 링크를 보내면 바로 들어올 수 있어요", o, 252 * n, 23, { al: "center", w: 700, c: "#d5dbea" }),
+          i.text(Ta === "free" ? "링크만 누르면 바로 들어와요. 가입도 계정도 필요 없어요" : "친구에게 링크를 보내면 바로 들어올 수 있어요", o, 252 * n, 23, { al: "center", w: 700, c: "#d5dbea" }),
           t.link
-            ? Ts(i, "copy", e.copied ? "복사했어요" : "링크 복사", o - 170 * n, 284 * n, 340 * n, 78 * n, e.copied ? "#1f9d5a" : Vt, 30)
+            ? Ts(i, "copy", e.copied ? "됐어요!" : Ta === "free" && e.touch ? "친구에게 보내기" : "링크 복사", o - 170 * n, 284 * n, 340 * n, 78 * n, e.copied ? "#1f9d5a" : Vt, 30)
             : i.text("친구 화면에서 이 번호를 넣으면 들어와요", o, 320 * n, 21, { al: "center", w: 600, c: "#aeb6cc" }))
         : t.solo
           ? i.text(t.why || "컴퓨터 선수들과 3대3을 할 수 있어요", o, 196 * n, 25, { al: "center", w: 700, c: "#d5dbea" })
@@ -686,7 +695,16 @@
           i.text(d, p + m / 2, c + 49 * n, x ? 32 : 24, { al: "center", w: 900, c: x ? "#fff" : "#9aa3bd" }));
       }
       (i.text("대", o, c + 49 * n, 28, { al: "center", w: 900, c: Nt }),
-        u && t.seats[0] && i.text("곧 시작해요!", o, c + 140 * n, 34, { al: "center", w: 900, c: te, a: 0.6 + 0.4 * Math.sin(e.t * 7) }));
+        u && t.seats[0]
+          ? i.text("곧 시작해요!", o, c + 146 * n, 34, { al: "center", w: 900, c: te, a: 0.6 + 0.4 * Math.sin(e.t * 7) })
+          : t.host &&
+            Ta === "claude" &&
+            i.text("계정 없는 친구와는 둘 다 qkraldzl.github.io/Basketball 에서 열어요", o, c + 146 * n, 21, { al: "center", w: 700, c: "#ffd9a0" }));
+      if (t.host && !u)
+        Object.entries(zl).forEach(([h, d], p) => {
+          let m = h === t.court;
+          Ts(i, "m" + h, d, o + (p - 1.5) * 236 * n + 8 * n, 404 * n, 220 * n, 62 * n, m ? "#17a35b" : "rgba(38,44,84,.90)", 23, m ? "#fff" : "#cfd7ea");
+        });
     } else {
       let c = t.solo ? 290 * n : 432 * n,
         u = 270 * n,

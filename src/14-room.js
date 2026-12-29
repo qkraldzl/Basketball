@@ -11,7 +11,7 @@
   async function Fp() {
     if (Ta) return Ta;
     if (window.claude && window.claude.use) return (Ta = "claude");
-    if (/^https?:$/.test(location.protocol))
+    if (/^https?:$/.test(location.protocol) && !/github\.io$/.test(location.hostname))
       try {
         let i = await fetch("court-room", { cache: "no-store" });
         if (i.ok) {
@@ -19,16 +19,19 @@
           if (t && t.court) return ((Iu = t), (Ta = "ws"));
         }
       } catch {}
-    return (Ta = "none");
+    return (Ta = window.WebSocket && window.Peer ? "free" : "none");
   }
+  // 계정 없이 들어오는 주소. 클로드 화면에서는 이 주소를 친구에게 안내한다
+  var FREE_URL = "https://qkraldzl.github.io/Basketball/";
   function tx(i) {
+    if (Ta === "free") return (/^https?:$/.test(location.protocol) ? location.origin + location.pathname.replace(/index\.html$/, "") : FREE_URL) + "#" + i;
     return Ta === "ws"
       ? (/^(localhost|127\.|\[::1\])/.test(location.hostname) && Iu.lan && Iu.lan[0] ? Iu.lan[0] : location.origin) + "/#" + i
       : "https://claude.ai/artifact/HmmgE4Q4MVams9haXkhqx1#" + i;
   }
   async function ex(i, t) {
     let e = await Fp();
-    return e === "ws" ? Lw(i, t) : e === "claude" ? $w(i, t) : (t.fail("offline"), null);
+    return e === "free" ? freeRoom(i, t) : e === "ws" ? Lw(i, t) : e === "claude" ? $w(i, t) : (t.fail("offline"), null);
   }
   function Lw(i, t) {
     let e = "p" + Ea() + Ea(),
@@ -153,21 +156,23 @@
   var xo = (i) => typeof i == "number" && Number.isFinite(i),
     yo = () => performance.now(),
     Np = {
-      signin: "클로드에 로그인한 화면에서만 친구와 이을 수 있어요",
+      signin: "클로드 계정 없이 하려면 qkraldzl.github.io/Basketball 에서 열어 주세요",
       offline: "이 화면에서는 친구와 이을 수 없어요. 공유한 링크로 열어 주세요",
       full: "방이 다 찼어요",
       none: "그 번호의 방이 없어요. 친구가 방을 열어 두었는지 봐 주세요",
       lost: "연결이 끊겼어요",
+      net: "인터넷에 이어지지 않아요. 와이파이나 데이터를 확인하고 다시 열어 주세요",
       gone: "친구가 나갔어요",
     },
     Pu = class {
-      constructor({ n: t, code: e = "", kit: n = 0, kits: s = 1 }) {
+      constructor({ n: t, code: e = "", kit: n = 0, kits: s = 1, court: c = "arena" }) {
         if (
           ((this.n = t),
           (this.host = !e),
           (this.code = e || Ea()),
           (this.kit = n),
           (this.kits = s),
+          (this.court = zl[c] ? c : "arena"),
           (this.state = "open"),
           (this.why = ""),
           (this.net = null),
@@ -205,7 +210,7 @@
           this.fail("offline");
           return;
         }
-        let e = await ex(this.code, { peers: (n) => this.peers(n), fail: (n) => this.fail(n) });
+        let e = await ex(this.code, { peers: (n) => this.peers(n), fail: (n) => this.fail(n), host: this.host });
         if (e) {
           if (this.state === "dead") {
             e.close();
@@ -239,7 +244,7 @@
         this.net &&
           this.host &&
           this.net.put({
-            L: { n: this.n, on: this.match ? 1 : 0, s: this.seats.map((t) => (t ? [t.id === "h" ? "h" : t.id, t.kit | 0] : 0)) },
+            L: { n: this.n, c: this.court, on: this.match ? 1 : 0, s: this.seats.map((t) => (t ? [t.id === "h" ? "h" : t.id, t.kit | 0] : 0)) },
           });
       }
       peers(t) {
@@ -287,6 +292,7 @@
           let l = o.L;
           if (l && Array.isArray(l.s) && (l.n === 2 || l.n === 6) && l.s.length === l.n) {
             ((this.n = l.n),
+              typeof l.c == "string" && Object.hasOwn(zl, l.c) && (this.court = l.c),
               (this.seats = l.s.map((c) =>
                 Array.isArray(c) && typeof c[0] == "string"
                   ? { id: c[0], kit: xo(c[1]) && c[1] >= 0 && c[1] < this.kits ? c[1] | 0 : 0 }
@@ -367,6 +373,10 @@
           this.boss &&
             ((this.out && t - this.out > n) || t - this.at > 4e4) &&
             (this.match ? this.fail("gone") : ((this.boss = null), (this.sat = !1), (this.out = 0), (this.state = "wait"), (this.t0 = t)));
+      }
+      // 3대3은 늘 공식 농구장, 1대1은 방장이 고른 코트
+      get map() {
+        return this.n === 6 ? "arena" : this.court;
       }
       get slow() {
         return !this.host && this.state === "wait" && yo() - this.t0 > 6e3;
