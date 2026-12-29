@@ -24,7 +24,7 @@
           r = () => ({ value: new Tt() });
         ((this.down = s(
           { t: { value: null }, px: r(), first: { value: 0 } },
-          `uniform sampler2D t; uniform vec2 px; uniform float first; vec3 s(vec2 o){vec3 c=texture2D(t,vU+o*px).rgb; if(first>.5){c=min(c,vec3(24.)); float l=max(c.r,max(c.g,c.b)); c*=smoothstep(.75,2.2,l);  c/=1.+.04*l;} return c;}
+          `uniform sampler2D t; uniform vec2 px; uniform float first; vec3 s(vec2 o){vec3 c=texture2D(t,vU+o*px).rgb; if(first>.5){c=min(c,vec3(24.)); float l=max(c.r,max(c.g,c.b)); c*=smoothstep(mix(.75,2.6,first-1.),mix(2.2,6.,first-1.),l);  c/=1.+.04*l;} return c;}
  void main(){vec3 c=s(vec2(0.))*.25; c+=(s(vec2(-1.,-1.))+s(vec2(1.,-1.))+s(vec2(-1.,1.))+s(vec2(1.,1.)))*.125; c+=(s(vec2(-2.,0.))+s(vec2(2.,0.))+s(vec2(0.,-2.))+s(vec2(0.,2.)))*.0625; gl_FragColor=vec4(c,1.);}`,
         )),
           (this.join = s(
@@ -59,7 +59,7 @@ void main(){vec2 dir=vU-sc; vec3 c=texture2D(t,vU).rgb; float jit=rnd(gl_FragCoo
  if(dof>.0002){float d0=dep(vU),c0=abs(coc(d0)),w=1.; vec3 s=min(c,vec3(14.)); for(int i=1;i<${e.low ? 16 : 40};i++){float r=sqrt((float(i)-.5)/${e.low ? 16 : 40}.),a=float(i)*2.39996+jit*.8; vec2 u=vU+vec2(cos(a),sin(a)*asp)*r*dof; float d=dep(u),k=abs(coc(d)); if(d>d0+.15) k=min(k,c0*1.6); float m=smoothstep(r*dof*.80,r*dof*1.02+.0002,k); s+=min(texture2D(t,u).rgb,vec3(14.))*m; w+=m;} c=s/w;}
  if(sp>.001){vec3 s=c; float w=1.; for(int i=1;i<9;i++){float k=(float(i)+jit-.5)/8.; s+=min(texture2D(t,vU-dir*k*sp).rgb,vec3(14.)); w+=1.;} float e=smoothstep(.10,.55,length(dir*vec2(1.,1./asp))); c=mix(c,s/w,e);}
  else if(dof<=.0002){vec3 n=(texture2D(t,vU+vec2(px.x,0.)).rgb+texture2D(t,vU-vec2(px.x,0.)).rgb+texture2D(t,vU+vec2(0.,px.y)).rgb+texture2D(t,vU-vec2(0.,px.y)).rgb)*.25; c=max(c+(min(c,vec3(2.))-min(n,vec3(2.)))*.22,0.);}
- c+=texture2D(bl,vU).rgb*mix(.115,.050,lk); c*=ex; float l=dot(c,vec3(.25,.65,.1)); c=mix(vec3(l),c,mix(1.12,1.04,lk)); c=aces(c*1.35); float g=dot(c,vec3(.3,.59,.11)); c=mix(c,c*vec3(.90,.98,1.12),(1.-smoothstep(0.,.45,g))*mix(.65,.25,lk)); c=mix(c,c*vec3(1.05,1.,.95),smoothstep(.45,1.,g)*mix(.6,.15,lk)); c=mix(c,vec3(g)*vec3(1.02,1.,1.06),mono);
+ c+=texture2D(bl,vU).rgb*mix(.115,.050,lk); c*=ex; float l=dot(c,vec3(.25,.65,.1)); c=mix(vec3(l),c,mix(1.12,1.04,lk)); c=aces(c*mix(1.35,1.16,lk)); float g=dot(c,vec3(.3,.59,.11)); c=mix(c,c*vec3(.90,.98,1.12),(1.-smoothstep(0.,.45,g))*mix(.65,.25,lk)); c=mix(c,c*vec3(1.05,1.,.95),smoothstep(.45,1.,g)*mix(.6,.15,lk)); c=mix(c,vec3(g)*vec3(1.02,1.,1.06),mono);
  vec2 q=vU-.5; c*=1.-dot(q,q)*mix(.62,.30,lk); c=pow(max(c,0.),vec3(1./2.2)); c+=fl; c+=(rnd(gl_FragCoord.xy+tm*61.)-.5)*mix(.020,.009,lk); gl_FragColor=vec4(c*(1.-fade),1.);}`,
           )));
       }
@@ -88,7 +88,7 @@ void main(){vec2 dir=vU-sc; vec3 c=texture2D(t,vU).rgb; float jit=rnd(gl_FragCoo
           let c = this.down.uniforms;
           ((c.t.value = r.texture),
             c.px.value.set(1 / r.width, 1 / r.height),
-            (c.first.value = a ? 0 : 1),
+            (c.first.value = a ? 0 : 1 + (n.look || 0)), // 중계 화면에서는 전광판과 조명만 번진다
             this.pass(this.down, l),
             (r = l));
         });

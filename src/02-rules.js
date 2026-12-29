@@ -35,7 +35,7 @@
     ne = Math.hypot,
     su = (i, t) => Math.abs(i) > lt.corner || (t > 1.415 && ne(i, t) > lt.arc) || t < -1.575,
     Fn = {
-      cross: { ko: "크로스오버", T: 0.5, swap: 1, burst: 4.6, fwd: 4.4, risk: 1, shake: 0.4 },
+      cross: { ko: "크로스오버", T: 0.56, swap: 1, burst: 4.6, fwd: 4.4, risk: 1, shake: 0.4 },
       legs: { ko: "레그스루", T: 0.44, swap: 1, burst: 4.4, fwd: 4.6, risk: 0.35, shake: 0.32 },
       behind: { ko: "비하인드 백", T: 0.54, swap: 1, burst: 4.4, fwd: 4.6, risk: 0.2, shake: 0.35 },
       spin: { ko: "스핀무브", T: 0.72, swap: 1, burst: 4.2, fwd: 5, risk: 0.45, shake: 0.46 },
@@ -43,12 +43,12 @@
       inout: { ko: "인앤아웃", T: 0.5, swap: 0, burst: 4.4, fwd: 4.6, risk: 0.65, shake: 0.36 },
       shamgod: { ko: "샴갓", T: 0.74, swap: 1, burst: 5, fwd: 4.4, risk: 1.2, shake: 0.58 },
       step: { ko: "스텝백", T: 0.58, swap: 0, burst: 0, fwd: -5.4, risk: 0.3, shake: 0.34 },
-      mcross: { ko: "모멘텀 크로스오버", T: 0.5, swap: 1, burst: 5.6, fwd: 5.8, risk: 0.9, shake: 0.46 },
-      dcross: { ko: "더블 크로스오버", T: 0.8, swap: 0, burst: 4.8, fwd: 4.4, risk: 1, shake: 0.5 },
+      mcross: { ko: "모멘텀 크로스오버", T: 0.54, swap: 1, burst: 5.6, fwd: 5.8, risk: 0.9, shake: 0.46 },
+      dcross: { ko: "더블 크로스오버", T: 0.94, swap: 0, burst: 4.8, fwd: 4.4, risk: 1, shake: 0.5 },
       mbehind: { ko: "비하인드 백 런치", T: 0.52, swap: 1, burst: 3.4, fwd: 6.8, risk: 0.25, shake: 0.38 },
       legs2: { ko: "더블 레그스루", T: 0.74, swap: 0, burst: 4.2, fwd: 4.6, risk: 0.35, shake: 0.4 },
       legsbehind: { ko: "레그스루 비하인드", T: 0.8, swap: 0, burst: 4.4, fwd: 4.6, risk: 0.35, shake: 0.46 },
-      iocross: { ko: "인앤아웃 크로스", T: 0.86, swap: 1, burst: 5, fwd: 4.8, risk: 0.85, shake: 0.52 },
+      iocross: { ko: "인앤아웃 크로스", T: 0.94, swap: 1, burst: 5, fwd: 4.8, risk: 0.85, shake: 0.52 },
       halfspin: { ko: "하프스핀", T: 0.64, swap: 0, burst: 4.8, fwd: 4.8, risk: 0.4, shake: 0.48 },
       snatch: { ko: "스내치백", T: 0.6, swap: 1, burst: 0, fwd: -5.2, risk: 0.35, shake: 0.42 },
       stepcross: { ko: "크로스오버 스텝백", T: 0.64, swap: 1, burst: 4.2, fwd: -3.4, risk: 0.45, shake: 0.46 },
@@ -365,13 +365,19 @@
               0.3 + 0.14 * Math.sin(je * a),
             ];
           }
-          let h = V(0.52, 1, a),
-            d = l.last ? 1 : 0,
-            p = Math.sin(je * tt(a / 0.34));
+          // 바깥으로 끌고 갔다가(0~.30) 무릎 높이에서 바닥으로 채고(.50에 튕김) 반대 손이 낮게 받아 앞으로 민다
+          let d = l.last ? 1 : 0,
+            w = 0.56 + 0.05 * d,
+            q = tt((a - 0.3) / 0.2),
+            k = tt((a - 0.5) / 0.2),
+            o = V(0.68, 1, a),
+            R = 0.44 + 0.04 * d;
+          if (a < 0.3) return [c * j(0.47, w, V(0, 0.28, a)), j(d ? 0.94 : 0.8, 0.76, V(0, 0.26, a)), j(0.34, 0.27, V(0.02, 0.28, a))];
+          if (a < 0.5) return [c * j(w, 0.05, q), j(0.76, lt.ballR, Math.pow(q, 1.2)), j(0.27, 0.44, q)];
           return [
-            c * (j(0.48, -0.46 - 0.08 * d, V(0.2, 0.88, a)) + 0.05 * p * d),
-            Ys(j(0.76, 0.8 + 0.12 * d, h), d && a < 0.5 ? 0.5 * Math.pow((a + 0.08) / 0.58, 1.5) : a),
-            0.38 + 0.12 * Math.sin(je * a) - 0.02 * d * h,
+            c * (j(0.05, -R, k * (1.12 - 0.12 * k)) - 0.05 * o),
+            lt.ballR + 0.46 * k * (1.3 - 0.3 * k) + (d ? 0.36 : 0.22) * o,
+            j(j(0.44, 0.36, k), 0.32 + 0.2 * d * tt(e + 0.3), o),
           ];
         }
         case "legs":
@@ -1250,12 +1256,17 @@
       } else if (n.n === "hesi") {
         let h = a < 0.75 ? 1.2 : 1.2 + n.push * 3;
         we(t, n.fx * h, n.fz * h, 26);
+      } else if (c.n === "cross" && u < 0.44) {
+        // 공 쪽으로 한 발 속이고, 넓게 디딘 바깥발로 멈춘다
+        let h = Math.max(0.6, n.v0 * (n.n[0] === "m" ? 0.85 : 0.6)),
+          d = u < 0.28 ? 2 : 0;
+        we(t, n.fx * h - n.sx * d, n.fz * h - n.sz * d, u < 0.28 ? 32 : 40);
       } else if (u < 0.36 && n.n !== "halfspin") {
         let h = Math.max(0.8, n.v0 * (n.n[0] === "m" ? 0.85 : 0.6));
         we(t, n.fx * h - n.sx * 1.4, n.fz * h - n.sz * 1.4, 34);
       } else {
         let h = n.push * l.fwd;
-        we(t, n.fx * h + n.sx * n.burst, n.fz * h + n.sz * n.burst, 48);
+        we(t, n.fx * h + n.sx * n.burst, n.fz * h + n.sz * n.burst, c.n === "cross" ? j(24, 54, V(0.44, 0.62, u)) : 48);
       }
       (n.n === "spin" && (t.spin = n.h0 * 2 * je * tt(Te(nu, a)[0])),
         !n.hit && a > 0.45 && ((n.hit = !0), UM(i, t, n)),
