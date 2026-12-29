@@ -257,8 +257,8 @@
       e = xt.n === 2 && xt.seats[1 - mn] ? xt.seats[1 - mn].kit : 3;
     (La(
       ot.players.map((s, r) =>
-        // 1대1에서 둘의 옷 색이 같으면 상대에게 다른 색 옷을 입힌다
-        xt.n === 2 ? (r === mn ? Ql(t) : Ql(wo[e].base === wo[t].base ? (t === 0 ? 3 : 0) : e, wo[e].who)) : s.tm === i ? Ql(0, r % 3) : Ql(3, 3 + (r % 3)),
+        // 1대1에서 같은 사람을 골랐으면 상대를 다른 선수로, 옷 색만 같으면 다른 색 옷으로 보여 준다
+        xt.n === 2 ? (r === mn ? Ql(t) : wo[e].who === wo[t].who ? Ql(t === 3 ? 0 : 3) : Ql(wo[e].base === wo[t].base ? 0 : e, wo[e].who)) : s.tm === i ? Ql(0, r % 3) : Ql(3, 3 + (r % 3)),
       ),
     ),
       Ni.forEach((s, r) => {

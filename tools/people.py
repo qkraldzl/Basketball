@@ -1,3 +1,4 @@
+import os
 from fit import *
 from PIL import Image
 TX=A+'textures/'
@@ -29,7 +30,7 @@ def person(i,expr=()):
     P=np.load(f)['P'].copy(); dom=max(FOLK[i]['race'],key=FOLK[i]['race'].get)
     for k,w in [('expression/units/%s/mouth-compression',.45)]+list(expr): add(P,(k%dom) if '%s' in k else k,w)
     return P
-S_='/tmp/claude-0/s/888754316002/scratchpad/work/'
+S_=os.environ['NC_WORK']+'/'
 def proxy(name,P):
     m,a=load('proxies/'+name+'.pack'); r=a['refs'].reshape(-1,3).astype(int); w=a['weights'].reshape(-1,3); o=a['offsets'].reshape(-1,3)
     s=np.array([abs(P[q[0]][ax]-P[q[1]][ax])/q[2] for ax,q in enumerate(m['scale'])])

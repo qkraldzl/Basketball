@@ -1,9 +1,10 @@
+import os
 # 3부: assets/player.glb (뼈대, 옷, 신발) + assets/people.bin + assets/*.webp
 import sys; sys.argv=['x','jersey']
 from mesh import *; from people import FOLK; from sim import hole,neck
 import pickle,json,struct
 from scipy.spatial import cKDTree
-S='/tmp/claude-0/s/888754316002/scratchpad/work/'; OUT='/home/user/Basketball/assets/'
+S=os.environ['NC_WORK']+'/'; OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','assets','')
 D=pickle.load(open(S+'built.pkl','rb')); Sm=pickle.load(open(S+'topo.pkl','rb'))[0]
 from scipy.sparse import coo_matrix,diags
 # ---------- GLB

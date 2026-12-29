@@ -1,6 +1,7 @@
+import os
 # 정면 그리기: 삼각형 번호와 무게중심 좌표까지 남긴다
 from people import *
-S='/tmp/claude-0/s/888754316002/scratchpad/work/'
+S=os.environ['NC_WORK']+'/'
 CAM=np.array([0,1.622,1.75]); FOC=2950.0; SZ=512   # 512장 그림에서 얼굴 크기가 사진과 비슷하게
 def proj(V,sz=SZ,foc=None):
     f=(foc or FOC)*sz/512; z=CAM[2]-V[:,2]; return np.stack([sz/2+f*V[:,0]/z, sz/2-f*(V[:,1]-CAM[1])/z],1),z

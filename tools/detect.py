@@ -1,4 +1,5 @@
-import sys; sys.path.insert(0,'/tmp/claude-0/s/888754316002/scratchpad/work/mpk')
+import os
+import sys; sys.path.insert(0,os.environ['NC_WORK']+'/mpk')
 import numpy as np, mediapipe as mp
 from mediapipe.tasks.python import vision, BaseOptions
 d=vision.FaceLandmarker.create_from_options(vision.FaceLandmarkerOptions(base_options=BaseOptions(model_asset_path='face_landmarker.task'),num_faces=1))

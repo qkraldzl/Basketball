@@ -1,3 +1,4 @@
+import os
 # 게임용 인체 데이터 굽기 -> assets/people.bin, assets/player.glb, assets/skinN.webp
 from mesh import *
 import people
@@ -6,7 +7,7 @@ from scipy.spatial import cKDTree
 import bpy
 from mathutils.bvhtree import BVHTree
 from mathutils import Vector
-S='/tmp/claude-0/s/888754316002/scratchpad/work/'; OUT='/home/user/Basketball/assets/'
+S=os.environ['NC_WORK']+'/'; OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','assets','')
 Sm,T,TU,TF,uvs=pickle.load(open(S+'topo.pkl','rb')); 
 gar={w:pickle.load(open(S+f'sim_{w}.pkl','rb')) for w in ('jersey','shorts')}
 HI=len(T)
