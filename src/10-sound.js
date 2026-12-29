@@ -19,7 +19,7 @@
   function Ip(i, t) {
     if (((Ap = i), (Rp = t), !kt)) return;
     let e = kt.currentTime;
-    (Ep && Ep.gain.setTargetAtTime(i === "night" ? 0 : i === "arena" ? 0.34 : 0.1, e, 0.3),
+    (Ep && Ep.gain.setTargetAtTime(i === "night" || i === "hangang" ? 0 : i === "arena" ? 0.34 : 0.1, e, 0.3),
       Sp && Sp.gain.setTargetAtTime(i === "alley" ? 0.022 : i === "night" ? 0.004 : 0, e, 0.3));
   }
   function Ma() {

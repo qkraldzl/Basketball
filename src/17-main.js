@@ -73,7 +73,7 @@
     Sa = () => ["menu", "select", "locker", "lobby", "enter"].includes(nt) || (nt === "help" && Ou === "menu"),
     Cr = new qr(),
     Zl = new Ks("#b8ff3a", 0, 9, 1.8),
-    $r = Aa.get("map") in zl ? Aa.get("map") : rn.get("map", "arena"),
+    $r = Aa.get("map") in zl ? Aa.get("map") : rn.get("map2", "hangang"),
     En,
     me,
     es,
@@ -172,6 +172,7 @@
       bakeBall(En, fi.low),
       (es = new xa(En, fi)),
       Cr.add(Zl),
+      await skyTex().ready,
       zr($r),
       Z.begin(),
       Z.loading(0.45, "선수를 부르는 중"),
@@ -235,7 +236,7 @@
       (nt = "lobby"),
       (Yp = 0),
       (Kl = 0),
-      (xt = new Pu({ n: i, code: t, kit: Bi[0], kits: wo.length, court: rn.get("duel", "arena") })),
+      (xt = new Pu({ n: i, code: t, kit: Bi[0], kits: wo.length, court: rn.get("duel2", "hangang") })),
       zr(xt.map));
   }
   function gx() {
@@ -312,7 +313,7 @@
       return;
     }
     if (i[0] === "m" && zl[i.slice(1)]) {
-      ((xt.court = i.slice(1)), rn.set("duel", xt.court), xt.show(), (Si = 1), zr(xt.map));
+      ((xt.court = i.slice(1)), rn.set("duel2", xt.court), xt.show(), (Si = 1), zr(xt.map));
       return;
     }
     if (i[0] === "s") {
@@ -550,7 +551,7 @@
         break;
       case "map": {
         let t = Object.keys(zl);
-        (($r = t[(t.indexOf($r) + 1) % t.length]), rn.set("map", $r), (Si = 1), zr($r), Hi());
+        (($r = t[(t.indexOf($r) + 1) % t.length]), rn.set("map2", $r), (Si = 1), zr($r), Hi());
         break;
       }
       case "music":
@@ -1216,9 +1217,10 @@
         g = -0.55 + Math.sin(x) * 0.55,
         f = tt((1.25 - Z.w / Z.h) / 0.5),
         y = 4.3 + f * 2.2,
-        v = 1.05 * (1 - f * 0.8);
-      (ui.set(m.x + Math.sin(g) * y + 0.4 * (1 - f), 1.25 + Math.sin(x * 0.7) * 0.18, m.z + Math.cos(g) * -y),
-        Yi.set(m.x + Math.cos(g) * v, 1.12 + f * 0.62, m.z + Math.sin(g) * v),
+        v = 1.05 * (1 - f * 0.8),
+        k = me.river ? -1 : 1; // 한강 코트에서는 강을 등지고 선다
+      (ui.set(m.x + k * (Math.sin(g) * y + 0.4 * (1 - f)), 1.25 + Math.sin(x * 0.7) * 0.18, m.z + k * Math.cos(g) * -y),
+        Yi.set(m.x + k * Math.cos(g) * v, 1.12 + f * 0.62, m.z + k * Math.sin(g) * v),
         (o = 34),
         (l = 0.01),
         (r = 3),
@@ -1401,6 +1403,12 @@
             ox === 4 && !jp && Gp > 26 && Gp < 33 && Lr > 26 && Lr < 33 ? ((jp = !0), (As = ax)) : (As -= 0.1))));
     }
   }
+  // 첫 화면에서 선수와 공을 그 자리에서 반 바퀴 돌려 놓고 본다(계산은 그대로)
+  function turnRound(r) {
+    let m = r.players[0],
+      b = r.ball;
+    return { ...r, players: [{ ...m, yaw: m.yaw + Math.PI, vx: -m.vx, vz: -m.vz }, ...r.players.slice(1)], ball: { ...b, x: 2 * m.x - b.x, z: 2 * m.z - b.z } };
+  }
   function _x(i) {
     ((hn += i), xt && jw());
     let t = xt && xt.match,
@@ -1444,6 +1452,7 @@
         players: r.players.map((m, x) => ({ ...m, x: m.x + t.err[x][0], y: Math.max(0, m.y + t.err[x][1]), z: m.z + t.err[x][2] })),
         ball: { ...r.ball, x: r.ball.x + t.err[t.n][0], y: r.ball.y + t.err[t.n][1], z: r.ball.z + t.err[t.n][2] },
       }),
+      Sa() && me.river && (r = turnRound(r)),
       (Xu = r),
       e && nt !== "play" && nt !== "over" && (r.phase = "live"));
     let o = ot.phase === "over" || ot.phase === "dead";
@@ -1532,6 +1541,7 @@
       (ql = Math.max(0, ql - n)),
       (me.hang += ((ql > 0 ? 1 : 0) - me.hang) * (1 - Math.exp(-i * 14))),
       me.update(hn, i, We),
+      me.feet?.(Ni, pn),
       r0(i, r),
       Fi.update(hn, i, l, We, me.kind === "alley"),
       (me.ex = Fi.ex));

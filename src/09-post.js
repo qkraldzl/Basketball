@@ -49,9 +49,10 @@
               fl: { value: 0 },
               mono: { value: 0 },
               lk: { value: 0 },
+              nat: { value: 0 },
             },
             `
-uniform sampler2D t,z,bl; uniform vec2 px,nf,sc; uniform float dof,foc,tm,ex,asp,fade,sp,fl,mono,lk;
+uniform sampler2D t,z,bl; uniform vec2 px,nf,sc; uniform float dof,foc,tm,ex,asp,fade,sp,fl,mono,lk,nat;
 float dep(vec2 u){float d=texture2D(z,u).x*2.-1.; return 2.*nf.x*nf.y/(nf.y+nf.x-d*(nf.y-nf.x));} float coc(float d){return clamp((d-foc)/d,-.8,1.)*dof;}
 float rnd(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 vec3 aces(vec3 v){const mat3 a=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777),b=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602); v=a*v; v=(v*(v+.0245786)-.000090537)/(v*(.983729*v+.4329510)+.238081); return clamp(b*v,0.,1.);}
@@ -59,8 +60,12 @@ void main(){vec2 dir=vU-sc; vec3 c=texture2D(t,vU).rgb; float jit=rnd(gl_FragCoo
  if(dof>.0002){float d0=dep(vU),c0=abs(coc(d0)),w=1.; vec3 s=min(c,vec3(14.)); for(int i=1;i<${e.low ? 16 : 40};i++){float r=sqrt((float(i)-.5)/${e.low ? 16 : 40}.),a=float(i)*2.39996+jit*.8; vec2 u=vU+vec2(cos(a),sin(a)*asp)*r*dof; float d=dep(u),k=abs(coc(d)); if(d>d0+.15) k=min(k,c0*1.6); float m=smoothstep(r*dof*.80,r*dof*1.02+.0002,k); s+=min(texture2D(t,u).rgb,vec3(14.))*m; w+=m;} c=s/w;}
  if(sp>.001){vec3 s=c; float w=1.; for(int i=1;i<9;i++){float k=(float(i)+jit-.5)/8.; s+=min(texture2D(t,vU-dir*k*sp).rgb,vec3(14.)); w+=1.;} float e=smoothstep(.10,.55,length(dir*vec2(1.,1./asp))); c=mix(c,s/w,e);}
  else if(dof<=.0002){vec3 n=(texture2D(t,vU+vec2(px.x,0.)).rgb+texture2D(t,vU-vec2(px.x,0.)).rgb+texture2D(t,vU+vec2(0.,px.y)).rgb+texture2D(t,vU-vec2(0.,px.y)).rgb)*.25; c=max(c+(min(c,vec3(2.))-min(n,vec3(2.)))*.22,0.);}
- c+=texture2D(bl,vU).rgb*mix(.115,.050,lk); c*=ex; float l=dot(c,vec3(.25,.65,.1)); c=mix(vec3(l),c,mix(1.12,1.04,lk)); c=aces(c*mix(1.35,1.16,lk)); float g=dot(c,vec3(.3,.59,.11)); c=mix(c,c*vec3(.90,.98,1.12),(1.-smoothstep(0.,.45,g))*mix(.65,.25,lk)); c=mix(c,c*vec3(1.05,1.,.95),smoothstep(.45,1.,g)*mix(.6,.15,lk)); c=mix(c,vec3(g)*vec3(1.02,1.,1.06),mono);
- vec2 q=vU-.5; c*=1.-dot(q,q)*mix(.62,.30,lk); c=pow(max(c,0.),vec3(1./2.2)); c+=fl; c+=(rnd(gl_FragCoord.xy+tm*61.)-.5)*mix(.020,.009,lk); gl_FragColor=vec4(c*(1.-fade),1.);}`,
+ c+=texture2D(bl,vU).rgb*mix(.115,.050,lk); c*=ex; float g;
+ // nat: 한낮과 노을 코트. 색을 바꾸지 않고 아주 밝은 곳만 부드럽게 누른다
+ if(nat>.5){ vec3 k=max(c-.72,0.); c=min(c,.72)+.28*(1.-exp(-k/.28)); g=dot(c,vec3(.3,.59,.11)); }
+ else { float l=dot(c,vec3(.25,.65,.1)); c=mix(vec3(l),c,mix(1.12,1.04,lk)); c=aces(c*mix(1.35,1.16,lk)); g=dot(c,vec3(.3,.59,.11)); c=mix(c,c*vec3(.90,.98,1.12),(1.-smoothstep(0.,.45,g))*mix(.65,.25,lk)); c=mix(c,c*vec3(1.05,1.,.95),smoothstep(.45,1.,g)*mix(.6,.15,lk)); }
+ c=mix(c,vec3(g)*vec3(1.02,1.,1.06),mono);
+ vec2 q=vU-.5; c*=1.-dot(q,q)*mix(mix(.62,.30,lk),.20,nat); c=pow(max(c,0.),vec3(1./2.2)); c+=fl; c+=(rnd(gl_FragCoord.xy+tm*61.)-.5)*mix(.020,.009,lk); gl_FragColor=vec4(c*(1.-fade),1.);}`,
           )));
       }
       size(t, e, n) {
@@ -88,7 +93,7 @@ void main(){vec2 dir=vU-sc; vec3 c=texture2D(t,vU).rgb; float jit=rnd(gl_FragCoo
           let c = this.down.uniforms;
           ((c.t.value = r.texture),
             c.px.value.set(1 / r.width, 1 / r.height),
-            (c.first.value = a ? 0 : 1 + (n.look || 0)), // 중계 화면에서는 전광판과 조명만 번진다
+            (c.first.value = a ? 0 : 1 + Math.min(1, n.look || 0)), // 중계 화면에서는 전광판과 조명만 번진다
             this.pass(this.down, l),
             (r = l));
         });
@@ -117,7 +122,8 @@ void main(){vec2 dir=vU-sc; vec3 c=texture2D(t,vU).rgb; float jit=rnd(gl_FragCoo
           o.sc.value.set(n.sx ?? 0.5, n.sy ?? 0.5),
           (o.fl.value = n.flash || 0),
           (o.mono.value = n.mono || 0),
-          (o.lk.value = n.look || 0),
+          (o.lk.value = Math.min(1, n.look || 0)),
+          (o.nat.value = n.look > 1 ? 1 : 0),
           this.pass(this.final, null));
       }
     };

@@ -165,14 +165,14 @@
       gone: "친구가 나갔어요",
     },
     Pu = class {
-      constructor({ n: t, code: e = "", kit: n = 0, kits: s = 1, court: c = "arena" }) {
+      constructor({ n: t, code: e = "", kit: n = 0, kits: s = 1, court: c = "hangang" }) {
         if (
           ((this.n = t),
           (this.host = !e),
           (this.code = e || Ea()),
           (this.kit = n),
           (this.kits = s),
-          (this.court = zl[c] ? c : "arena"),
+          (this.court = zl[c] ? c : "hangang"),
           (this.state = "open"),
           (this.why = ""),
           (this.net = null),
@@ -374,9 +374,9 @@
             ((this.out && t - this.out > n) || t - this.at > 4e4) &&
             (this.match ? this.fail("gone") : ((this.boss = null), (this.sat = !1), (this.out = 0), (this.state = "wait"), (this.t0 = t)));
       }
-      // 3대3은 늘 공식 농구장, 1대1은 방장이 고른 코트
+      // 방장이 고른 코트
       get map() {
-        return this.n === 6 ? "arena" : this.court;
+        return this.court;
       }
       get slow() {
         return !this.host && this.state === "wait" && yo() - this.t0 > 6e3;
