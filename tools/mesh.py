@@ -1,3 +1,4 @@
+import os
 from people import *
 import scipy.sparse as sp
 # ---------- 부위별로 촘촘함을 달리하는 세분화 (캣멀-클락). 모두 선형이라 사람마다 같은 행렬을 곱하면 된다

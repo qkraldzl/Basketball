@@ -1,7 +1,8 @@
+import os
 from people import *; from prev import *
 import pickle,sys,bpy
 from mathutils.bvhtree import BVHTree
-S='/tmp/claude-0/s/888754316002/scratchpad/work/'
+S=os.environ['NC_WORK']+'/'
 P=fit(BASE); f=F[(F<NB).all(1)]
 s=scene(900,900,8); bpy.context.scene.gravity=(0,0,-9.81)
 body_o=mesh('body',P[:NB],f); body_o.modifiers.new('sub','SUBSURF').levels=1

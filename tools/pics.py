@@ -1,6 +1,7 @@
+import os
 from people import *; import sys
 from scipy.ndimage import gaussian_filter
-S='/tmp/claude-0/s/888754316002/scratchpad/work/'; OUT='/home/user/Basketball/assets/'
+S=os.environ['NC_WORK']+'/'; OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','assets','')
 for i in range(9): Image.open(S+f'at{i}.png').save(OUT+f'skin{i}.webp',quality=84,method=6)
 T=A+'textures/'; o=Image.new('RGB',(1024,256))
 for k,n in enumerate(['blackbrown','darkbrown','brown','grey']):

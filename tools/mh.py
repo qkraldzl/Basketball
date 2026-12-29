@@ -1,4 +1,5 @@
-import sys;sys.path.insert(0,'/tmp/claude-0/s/888754316002/scratchpad/work')
+import os
+import sys;sys.path.insert(0,os.environ['NC_WORK'])
 from dec import *
 BM,BA=load('base.pack'); TM,TT=targets()
 P0=BA['positions'].reshape(-1,3).astype(np.float64); F=BA['faceVerts'].reshape(-1,4).astype(int); FU=BA['faceUVs'].reshape(-1,4).astype(int); UV=BA['uvs'].reshape(-1,2)

@@ -1,3 +1,4 @@
+import os
 from fit import *
 from PIL import Image
 TX=A+'textures/'

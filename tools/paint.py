@@ -1,7 +1,8 @@
+import os
 # 얼굴 그림(아틀라스): 민머리 피부 사진 + 머리선/페이드/수염을 한 올씩
 from people import *
 from scipy.ndimage import gaussian_filter as G_, map_coordinates
-S='/tmp/claude-0/s/888754316002/scratchpad/work/'
+S=os.environ['NC_WORK']+'/'
 AW,AH=1152,1376
 # 원본 2048 그림에서의 상자(x0,y0,x1,y1)와 아틀라스 놓을 자리
 HB=(1310,int((1-.8185)*2048)-3,1310+732,0); HB=(HB[0],HB[1],HB[2],HB[1]+AH)

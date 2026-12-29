@@ -1,7 +1,8 @@
+import os
 import struct,json,numpy as np
 G='/home/user/Basketball/assets/player.glb'
 import os
-if os.path.exists('/tmp/claude-0/s/888754316002/scratchpad/work/player_orig.glb'): G='/tmp/claude-0/s/888754316002/scratchpad/work/player_orig.glb'
+if os.path.exists(os.environ['NC_WORK']+'/player_orig.glb'): G=os.environ['NC_WORK']+'/player_orig.glb'
 def q2m(q):
     x,y,z,w=q; return np.array([[1-2*(y*y+z*z),2*(x*y-z*w),2*(x*z+y*w)],[2*(x*y+z*w),1-2*(x*x+z*z),2*(y*z-x*w)],[2*(x*z-y*w),2*(y*z+x*w),1-2*(x*x+y*y)]])
 class Glb:

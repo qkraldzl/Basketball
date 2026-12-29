@@ -1,7 +1,8 @@
+import os
 # decode ara3d packs (CC0 MakeHuman data)
 import gzip,json,struct,numpy as np
 T={'Float32Array':'<f4','Int16Array':'<i2','Uint16Array':'<u2','Uint32Array':'<u4','Uint8Array':'u1','Int8Array':'i1','Int32Array':'<i4','f32':'<f4','i16':'<i2','u16':'<u2','u32':'<u4','u8':'u1','i32':'<i4','i8':'i1'}
-A='/tmp/claude-0/s/888754316002/scratchpad/mh/ara3d-data/x/package/assets/'
+A=os.environ['NC_DATA']+'/'
 def load(p):
     d=open(A+p,'rb').read()
     if d[:2]==b'\x1f\x8b': d=gzip.decompress(d)

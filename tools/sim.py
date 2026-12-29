@@ -1,7 +1,8 @@
+import os
 import sys; which=sys.argv[1]
 from people import *; from prev import *
 import pickle,bpy,time
-S='/tmp/claude-0/s/888754316002/scratchpad/work/'
+S=os.environ['NC_WORK']+'/'
 SV,SQ,JV,jo,JT,P=pickle.load(open(S+'garm.pkl','rb')); f=F[(F<NB).all(1)]
 hole=lambda V:np.hypot((abs(V[:,0])-.264)/.099,(np.minimum(V[:,1],1.455)-1.408)/.128)
 neck=lambda V:np.sqrt((V[:,0]/.100)**2+((V[:,1]-1.545)/.125)**2+((V[:,2]-.028)/.13)**2)

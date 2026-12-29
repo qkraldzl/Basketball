@@ -1,3 +1,4 @@
+import os
 from mh import *
 def macro(P,race,muscle=1.0,weight=0.0,height=.6,ideal=1.0):
     """race: {african,asian,caucasian} weights. muscle 0..1 above average, weight -1..1"""
