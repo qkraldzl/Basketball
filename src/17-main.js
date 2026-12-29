@@ -39,17 +39,18 @@
       : rn.get("low", !1)
         ? { low: !0, msaa: 0, shadow: 1024, refl: 0.35, rain: 700, dpr: 1 }
         : { low: !1, msaa: 4, shadow: 2048, refl: 0.5, rain: 1500, dpr: 1.5 },
+    PNAME = ["제이 콜린스", "말릭 콜", "마커스 리드", "디온 블레이크", "레오 베가", "케이 포터"],
     // 선수 여섯 명. who = 얼굴 번호, 같은 사람이 다른 옷을 입을 수도 있다
     wo = [
       { ko: "제이", need: 0, who: 0, base: "#f1efe8", trim: "#143872", ink: "#153882", shoe: "#1d4fae", glow: "#62edff", back: "JAY", num: "07", wrist: "#f4f4f4", leg: 1 },
       { ko: "말릭", need: 0, who: 1, base: "#4733b1", trim: "#c0afff", ink: "#ffffff", shoe: "#b9a6f2", glow: "#bdadff", back: "COLE", num: "16", sleeve: "R", slc: "#f1f1f4" },
       { ko: "마커스", need: 0, who: 2, base: "#f05b1a", trim: "#191d2b", ink: "#151928", shoe: "#17181d", glow: "#ff9657", back: "REED", num: "34", wrist: "#1b1c22", leg: 1 },
-      { ko: "디온", need: 2, who: 3, base: "#171923", trim: "#ff6633", ink: "#fff5e8", shoe: "#ff6a34", glow: "#ff6633", back: "TIDE", num: "23", sleeve: "L", slc: "#1b1d26" },
-      { ko: "레오", need: 4, who: 4, base: "#171923", trim: "#ff6633", ink: "#fff5e8", shoe: "#eceae6", glow: "#ff6633", back: "VEGA", num: "13", wrist: "#f4f4f4" },
-      { ko: "케이", need: 6, who: 5, base: "#171923", trim: "#ff6633", ink: "#fff5e8", shoe: "#ff6a34", glow: "#ff6633", back: "KAY", num: "55", wrist: "#ff6633", leg: 1 },
-      { ko: "네온 제이", need: 9, who: 0, base: "#10131f", trim: "#ff2d8e", ink: "#f6f7fb", shoe: "#f2f3f7", glow: "#ff2d8e", back: "JAY", num: "07", sleeve: "R" },
-      { ko: "황금 말릭", need: 12, who: 1, base: "#b98612", trim: "#15120a", ink: "#15120a", shoe: "#f0c544", glow: "#ffd23f", back: "COLE", num: "16", sleeve: "R" },
-    ].map((i) => ({ ui: Vt, ...i })),
+      { ko: "디온", need: 0, who: 3, base: "#171923", trim: "#ff6633", ink: "#fff5e8", shoe: "#ff6a34", glow: "#ff6633", back: "TIDE", num: "23", sleeve: "L", slc: "#1b1d26" },
+      { ko: "레오", need: 0, who: 4, base: "#171923", trim: "#ff6633", ink: "#fff5e8", shoe: "#eceae6", glow: "#ff6633", back: "VEGA", num: "13", wrist: "#f4f4f4" },
+      { ko: "케이", need: 0, who: 5, base: "#171923", trim: "#ff6633", ink: "#fff5e8", shoe: "#ff6a34", glow: "#ff6633", back: "KAY", num: "55", wrist: "#ff6633", leg: 1 },
+      { ko: "네온 제이", need: 3, who: 0, base: "#10131f", trim: "#ff2d8e", ink: "#f6f7fb", shoe: "#f2f3f7", glow: "#ff2d8e", back: "JAY", num: "07", sleeve: "R" },
+      { ko: "황금 말릭", need: 8, who: 1, base: "#b98612", trim: "#15120a", ink: "#15120a", shoe: "#f0c544", glow: "#ffd23f", back: "COLE", num: "16", sleeve: "R" },
+    ].map((i) => ({ ui: Vt, ...i, name: PNAME[i.who] })),
     Ia = [
       { ko: "가죽", need: 0, base: "#b35a2b", trim: "#241009" },
       { ko: "네온", need: 1, base: "#ff2d8e", trim: "#3a0620" },
@@ -71,7 +72,7 @@
     ux = "",
     Vu = 0,
     Ua = () => Tn.reduce((i, t) => i + Nl(t.k, Mo[t.k] || 0), 0),
-    Sa = () => ["menu", "select", "locker", "lobby", "enter"].includes(nt) || (nt === "help" && Ou === "menu"),
+    Sa = () => ["menu", "mode", "select", "locker", "lobby", "enter"].includes(nt) || (nt === "help" && Ou === "menu"),
     Cr = new qr(),
     Zl = new Ks("#b8ff3a", 0, 9, 1.8),
     $r = Aa.get("map") in zl ? Aa.get("map") : rn.get("map2", "hangang"),
@@ -147,6 +148,7 @@
   async function Jw() {
     (qe && (rn.set("boot", 1), addEventListener("pagehide", () => rn.set("boot", 0))),
       tc(),
+      await loadLook(),
       Z.begin(),
       Z.loading(0.05, "코트에 불을 켜는 중"),
       await Xp());
@@ -216,7 +218,7 @@
       }),
     Dr = new yt(
       new Vs(0.4, 0.47, 48).rotateX(-Math.PI / 2),
-      new ve({ color: new bt(Vt).multiplyScalar(2.4), transparent: !0, opacity: 0.8, depthWrite: !1, blending: wn }),
+      new ve({ color: new bt(_e).multiplyScalar(1.9), transparent: !0, opacity: 0.8, depthWrite: !1, blending: wn }),
     );
   Dr.visible = !1;
   // i = 유니폼, t = 입는 사람(비우면 그 유니폼의 주인)
@@ -279,7 +281,7 @@
       bu(xt.n === 6 ? 108 : 98),
       ct.go(),
       Z.pop("시작!", { big: 1, z: 100, y: 0.34, life: 1 }),
-      Dr.material.color.set(Vt).multiplyScalar(2.4));
+      Dr.material.color.set(_e).multiplyScalar(1.9));
   }
   function jw() {
     if ((xt.tick(), xt.state === "dead")) {
@@ -359,6 +361,7 @@
     return (
       (o.mats = r),
       (o.kit = i),
+      (o.who = e),
       a1(o.rig, s, fi, n.trim, r.uni),
       Cr.add(o.g),
       (o.onSqueak = () => {
@@ -467,25 +470,24 @@
               { id: "more", s: xt.again && ((xt.host && xt.n === 2) || !xt.host) ? "친구를 기다리는 중" : "한 판 더" },
               { id: "leave", s: "나가기" },
             ]
+          : nt === "mode"
+            ? [{ id: "duel" }, { id: "trio" }, ...(qe ? [] : [{ id: "select" }]), { id: "play" }, { id: "menu", s: "처음으로" }]
           : nt === "menu" && qe
             ? [
+                { id: "go", s: "게임 시작" },
                 { id: "duel", s: "친구와 1대1" },
-                { id: "trio", s: "3대3", sub: "공식 농구장" },
-                { id: "play", s: "혼자 연습" },
-                { id: "locker", s: "꾸미기" },
-                { id: "map", s: "연습 맵", sub: zl[$r] },
+                { id: "locker", s: "선수 선택" },
+                { id: "map", s: "코트", sub: zl[$r] },
                 { id: "help", s: "조작 방법" },
                 Gl(),
                 { id: "low", s: "화질", sub: rn.get("low", !1) ? "가볍게" : "높게" },
               ]
             : nt === "menu"
               ? [
+                  { id: "go", s: "게임 시작" },
                   { id: "duel", s: "친구와 1대1" },
-                  { id: "trio", s: "3대3", sub: "공식 농구장" },
-                  { id: "select", s: "도전하기", sub: `별 ${Ua()} / 15` },
-                  { id: "play", s: "기술 연습과 심사", sub: `${qn.filter((i) => or[i.k]).length} / ${qn.length}` },
-                  { id: "locker", s: "꾸미기" },
-                  { id: "map", s: "맵", sub: zl[$r] },
+                  { id: "locker", s: "선수 선택", sub: `별 ${Ua()} / 15` },
+                  { id: "map", s: "코트", sub: zl[$r] },
                   { id: "help", s: "조작 방법" },
                   Gl(),
                   { id: "low", s: "화질", sub: fi.low ? "가볍게" : "높게" },
@@ -519,6 +521,9 @@
     Ou = "menu";
   function Ra(i) {
     switch ((Ma(), ct.ui(1), i)) {
+      case "go":
+        ((nt = "mode"), (fe = 0));
+        break;
       case "duel":
         $a(2);
         break;
@@ -697,7 +702,7 @@
         ((t === "ArrowDown" || t === "KeyS" || t === "ArrowRight") && ((fe = (fe + 1) % e), ct.ui()),
           (t === "ArrowUp" || t === "KeyW" || t === "ArrowLeft") && ((fe = (fe + e - 1) % e), ct.ui()),
           (t === "Enter" || t === "Space") && Ra(bo()[fe].id),
-          t === "Escape" && (nt === "pause" ? (nt = "play") : nt === "help" && ((nt = Ou), (fe = 0))));
+          t === "Escape" && (nt === "pause" ? (nt = "play") : nt === "help" ? ((nt = Ou), (fe = 0)) : nt === "mode" && Ra("menu")));
       }
     }
   });
@@ -1592,7 +1597,11 @@
         (Ke.layout(Z, ot, ot.players[mn], xt && xt.n === 6), Z.kb || Ke.draw(Z, i, e));
         let s = Z.k,
           r = 30 * Ke.u;
-        Z.slab(Z.w - 74 * Ke.u, 22 * Ke.u, 2 * r, 2 * r, "rgba(8,10,24,.6)", 1, 0);
+        Z.g.fillStyle = "rgba(9,17,31,.72)";
+        Z.g.beginPath();
+        Z.g.arc(Z.w - 44 * Ke.u, 52 * Ke.u, r, 0, 7);
+        Z.g.fill();
+        ((Z.g.lineWidth = 2 * Ke.u), (Z.g.strokeStyle = "rgba(206,224,244,.5)"), Z.g.stroke());
         for (let o of [-8, 5]) Z.slab(Z.w - 44 * Ke.u + o * Ke.u, 40 * Ke.u, 5 * Ke.u, 24 * Ke.u, "#fff", 1, 0);
         Z.hits.push({ id: "pause", x: Z.w - 84 * Ke.u, y: 10 * Ke.u, w: 84 * Ke.u, h: 84 * Ke.u });
       }
@@ -1603,7 +1612,8 @@
       (Z.drawPops(i), rt || Z.rhythm(e), qe || ((!rt || rt.k === "style" || rt.k === "race") && Z.stamina(e.sta, e.bcd || 0)));
     }
     if (
-      (nt === "menu" && Z.menu(bo(), fe, hn),
+      (nt === "menu" && Z.menu(bo(), fe, wo[Bi[0]] || wo[0], zl[$r]),
+      nt === "mode" && modeCards(Z, bo(), fe),
       nt === "lobby" && xt && Kg(Z, xt, { copied: Yp > hn, t: hn, touch: qe }),
       nt === "enter" && Wg(Z, Ur),
       nt === "over" && xt && ot.winner >= 0)
@@ -1656,7 +1666,10 @@
   }
   function r3(i, t) {
     let e = xt.n === 6;
-    qg(Z, ot, mn, i, e ? ["우리 팀", "상대 팀"] : ["나", "친구"]);
+    qg(Z, ot, mn, i, e ? ["우리 팀", "상대 팀"] : ["나", "친구"], [Ni[mn]?.who ?? 0, Ni.find((s, r) => ot.players[r].tm !== ot.players[mn].tm)?.who ?? 3], `${zl[me.kind] || ""} / ${e ? "3대3" : "1대1"}`);
+    // 내 머리 위 하늘색 화살표
+    let up = nt === "play" && sr(mn, 1.98)();
+    up && icon(Z.g, "pick", up[0], up[1] - 8 * Z.k, 24 * Z.k, _e);
     for (let n = 0; n < t.players.length; n++) {
       if (n === mn) continue;
       let s = sr(n, 2.02)();
@@ -1667,7 +1680,7 @@
         Z.text(r ? "친구" : o ? "동료" : "상대", s[0], s[1] - 6 * Z.k, r ? 21 : 16, {
           al: "center",
           w: 800,
-          c: o ? "#ff9ccb" : "#a5f0ff",
+          c: o ? "#a5f0ff" : "#ffc3a3",
           a: r ? 1 : 0.7,
         });
     }

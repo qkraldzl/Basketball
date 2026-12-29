@@ -1048,42 +1048,62 @@
       a && i.text(`새로 열림: ${a}`, u, h + 416 * c, 26, { al: "center", w: 900, c: te }),
       o.forEach((g, f) => i.button(g.id, g.s, u - 200 * c, h + (450 + f * 66) * c, 400 * c, 56 * c, f === l, g.sub)));
   }
+  // 선수와 공 고르기
   function D1(i, t, e, n, s, r) {
     let o = i.k,
-      l = 70 * o;
-    (i.text("꾸미기", l, 74 * o, 58, { w: 900, skew: 1, glow: Vt, blur: 34 }),
-      Bl(i, l + 250 * o, 74 * o, 20 * o, !0),
-      i.text(`${r} / ${Tn.length * 3}`, l + 280 * o, 75 * o, 30, { w: 900 }));
-    let a = (c, u, h, d) => {
-      (i.text(c, l, h, 28, { w: 900, skew: 1, c: _e }),
+      g = i.g,
+      l = 70 * o,
+      wide = i.w > i.h;
+    g.fillStyle = wide
+      ? grad(g, 0, 0, i.w * 0.66, 0, [0, "rgba(3,9,20,.90)"], [0.7, "rgba(3,9,20,.58)"], [1, "rgba(3,9,20,0)"])
+      : grad(g, 0, 0, 0, i.h, [0, "rgba(3,9,20,.90)"], [0.7, "rgba(3,9,20,.60)"], [1, "rgba(3,9,20,.35)"]);
+    g.fillRect(0, 0, i.w, i.h);
+    (i.text("선수 선택", l, 78 * o, 58, { w: 900, skew: 1, plain: 1 }),
+      Bl(i, l + 290 * o, 76 * o, 18 * o, !0),
+      i.text(`${r} / ${Tn.length * 3}`, l + 318 * o, 78 * o, 28, { w: 900, plain: 1 }));
+    let a = (c, u, h, d, cols, w, hh) => {
+      (i.text(c, l, h, 26, { w: 900, skew: 1, c: _e, plain: 1 }),
         u.forEach((p, m) => {
-          let x = 92 * o,
-            g = l + (m % 5) * (x + 14 * o),
-            f = h + 28 * o + Math.floor(m / 5) * 116 * o,
-            y = r >= p.need,
-            v = n[d] === m,
-            b = s[0] === d && s[1] === m,
-            _ = i.g;
-          ((_.fillStyle = b ? "rgba(255,45,142,.55)" : "rgba(9,10,24,.80)"),
-            _.fillRect(g, f, x, 102 * o),
-            v && ((_.strokeStyle = te), (_.lineWidth = 4 * o), _.strokeRect(g, f, x, 102 * o)),
-            (_.globalAlpha = y ? 1 : 0.3),
-            (_.fillStyle = p.base),
-            _.beginPath(),
-            _.arc(g + x / 2, f + 40 * o, 25 * o, 0, 7),
-            _.fill(),
-            (_.lineWidth = 6 * o),
-            (_.strokeStyle = p.trim),
-            _.stroke(),
-            (_.globalAlpha = 1),
-            y
-              ? i.text(p.ko, g + x / 2, f + 84 * o, 16, { al: "center", w: 800 })
-              : (Bl(i, g + x / 2 - 14 * o, f + 84 * o, 9 * o, !0), i.text(String(p.need), g + x / 2 + 4 * o, f + 85 * o, 17, { w: 900 })),
-            i.hits.push({ id: `${d ? "b" : "k"}${m}`, x: g, y: f, w: x, h: 102 * o }));
+          let x = l + (m % cols) * (w + 14 * o),
+            y = h + 26 * o + Math.floor(m / cols) * (hh + 14 * o),
+            ok = r >= p.need,
+            on = n[d] === m,
+            hov = s[0] === d && s[1] === m;
+          g.save();
+          para(g, x, y, w, hh, 5 * o);
+          g.fillStyle = d ? "rgba(12,24,42,.90)" : grad(g, 0, y, 0, y + hh, [0, p.base], [1, "#0a1424"]);
+          g.fill();
+          g.save();
+          g.clip();
+          g.globalAlpha = ok ? 1 : 0.28;
+          if (d) {
+            g.beginPath();
+            g.arc(x + w / 2, y + hh * 0.4, hh * 0.25, 0, 7);
+            g.fillStyle = p.base;
+            g.fill();
+            g.lineWidth = 5 * o;
+            g.strokeStyle = p.trim;
+            g.stroke();
+          } else headshot(g, p.who, x + (w - hh * 0.86) / 2, y, hh * 0.86, 0, "rgba(0,0,0,0)");
+          g.globalAlpha = 1;
+          g.fillStyle = grad(g, 0, y + hh * 0.55, 0, y + hh, [0, "rgba(4,10,20,0)"], [0.6, "rgba(4,10,20,.86)"], [1, "rgba(4,10,20,.95)"]);
+          g.fillRect(x - 6 * o, y + hh * 0.5, w + 12 * o, hh * 0.5 + 1);
+          g.restore();
+          para(g, x, y, w, hh, 5 * o);
+          g.lineWidth = (on ? 5 : hov ? 4 : 1.5) * o;
+          g.strokeStyle = on ? HOT : hov ? "#fff" : "rgba(168,200,236,.38)";
+          g.stroke();
+          g.restore();
+          ok
+            ? (i.text(p.ko, x + w / 2, y + hh - 18 * o, d ? 16 : 21, { al: "center", w: 900, plain: 1 }),
+              d || i.text(p.num, x + 12 * o, y + 20 * o, 24, { w: 900, c: p.base === "#f1efe8" ? p.ink : "#fff", plain: 1 }))
+            : (Bl(i, x + w / 2 - 14 * o, y + hh - 20 * o, 9 * o, !0), i.text(String(p.need), x + w / 2 + 4 * o, y + hh - 18 * o, 21, { w: 900, plain: 1 }));
+          i.hits.push({ id: `${d ? "b" : "k"}${m}`, x, y, w, h: hh });
         }));
     };
-    (a("옷", t, 150 * o, 0),
-      a("공", e, 430 * o, 1),
-      i.button("back", "돌아가기", l, i.h - 96 * o, 240 * o, 54 * o, s[0] === 2),
-      i.text("화살표로 고르고 Enter로 입기. 별을 모으면 열려요", l, i.h - 122 * o, 19, { w: 600, c: "#c7cee2" }));
+    let hh = Math.min(168 * o, (i.h - 480 * o) / 2);
+    (a("선수", t, 142 * o, 0, 4, 148 * o, hh),
+      a("공", e, 142 * o + 2 * hh + 78 * o, 1, 5, 115 * o, 100 * o),
+      i.button("back", "돌아가기", l, i.h - 92 * o, 240 * o, 56 * o, s[0] === 2),
+      i.text(i.pad ? "별은 컴퓨터에서 도전 모드로 모아요" : "화살표로 고르고 Enter로 정하기. 별을 모으면 열려요", l + 280 * o, i.h - 62 * o, 18, { w: 600, c: "#c3d1e2", plain: 1 }));
   }

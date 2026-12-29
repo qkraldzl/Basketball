@@ -1,7 +1,7 @@
   var aw = `
 float h31(vec3 p){p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z);}
 float vn(vec3 p){vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}
-vec3 bumpN(vec3 n,float h){vec3 p=-vViewPosition,a=dFdx(p),b=dFdy(p); vec3 r1=cross(b,n),r2=cross(n,a); float d=dot(a,r1); if(abs(d)<1e-14) return n; vec3 g=sign(d)*(dFdx(h)*r1+dFdy(h)*r2); return normalize(abs(d)*n-g);}`;
+vec3 bumpN(vec3 n,float h){vec3 p=-vViewPosition,a=dFdx(p),b=dFdy(p); vec3 r1=cross(b,n),r2=cross(n,a); float d=dot(a,r1); if(abs(d)<1e-14) return n; vec3 g=sign(d)*(dFdx(h)*r1+dFdy(h)*r2); vec3 r=abs(d)*n-g; float l=dot(r,r); return l>1e-26&&l<1e8?r*inversesqrt(l):n;}`;
   function po(i, { uni: t = {}, vp: e = "", sway: n = "", col: s = "", rough: r = "", nor: o = "", emi: l = "", pars: a = "", vn3 = "" }) {
     let c = i.onBeforeCompile;
     return (
@@ -61,7 +61,7 @@ varying vec3 vR,vRN;` + a,
       s = mu() ? 0.5 : 1;
     n.width = n.height = 2048 * s;
     let r = n.getContext("2d"),
-      o = '"Arial Black","Malgun Gothic",Impact,sans-serif',
+      o = 'NKB,"Arial Black",Impact,sans-serif',
       l = 1024 / 0.84,
       a = 2048 / 1.85,
       c = (h) => 2048 - h * a;
@@ -71,19 +71,27 @@ varying vec3 vR,vRN;` + a,
         p = (m, x, g, f = 1) => {
           (r.save(),
             r.translate(d, c(x)),
-            r.scale(f, 1),
-            (r.font = `900 ${g}px ${o}`),
+            // 기울어진 글꼴을 바로 세운다
+            r.transform(f, 0, 0.2126, 1, 0, 0),
+            (r.font = `400 ${g}px ${o}`),
             (r.lineJoin = "round"),
-            (r.lineWidth = g * 0.13),
+            (r.lineWidth = g * 0.08),
             (r.strokeStyle = e.trim),
-            r.strokeText(m, 0, 0),
-            (r.fillStyle = e.ink),
-            r.fillText(m, 0, 0),
+            (() => {
+              // 글자 사이를 조금 벌려 외곽선이 겹치지 않게 한다
+              let ch = [...m],
+                w = ch.map((q) => r.measureText(q).width + g * 0.05),
+                x0 = -w.reduce((q, z) => q + z, 0) / 2,
+                at = (fn) => ch.reduce((q, z, i) => (fn(z, q + w[i] / 2), q + w[i]), x0);
+              at((z, q) => r.strokeText(z, q, 0));
+              r.fillStyle = e.ink;
+              at((z, q) => r.fillText(z, q, 0));
+            })(),
             r.restore());
         };
       h
-        ? (p(t, 1.4, Math.min(62, 335 / t.length), 1), p(i, 1.225, 285, 1))
-        : (p(t, 1.335, Math.min(78, 350 / t.length), 1), p(i, 1.205, 178, 1));
+        ? (p(t, 1.4, 88, 1.12), p(i, 1.225, 340, 1.14))
+        : (p(t, 1.338, 92, 1.12), p(i, 1.208, 196, 1.12));
     }
     let u = new Bs(n);
     return ((u.colorSpace = Qe), (u.flipY = !1), (u.anisotropy = 8), u);

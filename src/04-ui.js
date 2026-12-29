@@ -1,7 +1,7 @@
   var gp = '"Pretendard","Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif',
-    Vt = "#ff2d8e",
-    _e = "#2fe0ff",
-    Nt = "#ffd23f",
+    Vt = "#ff6a2e",
+    _e = "#52eaff",
+    Nt = "#ffc14d",
     te = "#4dff9a",
     nw = (...i) => i.map(([t, e]) => ({ g: 0, k: t, ko: Fn[t].ko, h: e })),
     xp = (i, ...t) => t.map(([e, n, s]) => ({ g: i, k: e, ko: s || (Ve[e] || {}).ko || Pn[e], h: n })),
@@ -85,17 +85,18 @@
         let o = this.g;
         (o.save(),
           o.translate(e, n),
-          r.skew && o.transform(1, 0, -0.18, 1, 0, 0),
+          r.skew && o.transform(1, 0, -0.12, 1, 0, 0),
           r.scale && o.scale(r.scale, r.scale),
           (o.globalAlpha = r.a ?? 1),
-          (o.font = `${r.w || 800} ${Math.max(s * this.k, this.pad ? 11 : 0)}px ${gp}`),
+          // 큰 글씨는 전광판 글꼴(숫자는 Barlow, 한글은 Black Han Sans), 작은 글씨는 읽기 쉬운 글꼴
+          (o.font = (r.w || 800) >= 800 && s >= 20 ? `400 ${s * this.k}px NKB,NKH,${gp}` : `${r.w || 800} ${Math.max(s * this.k, this.pad && !r.fit ? 11 : 0)}px ${gp}`),
           (o.textAlign = r.al || "left"),
           (o.textBaseline = r.base || "middle"),
           r.glow
             ? ((o.shadowColor = r.glow), (o.shadowBlur = (r.blur || 18) * this.k))
-            : ((o.shadowColor = "rgba(0,0,0,.75)"), (o.shadowBlur = 6 * this.k), (o.shadowOffsetY = 1)),
+            : r.plain || ((o.shadowColor = "rgba(0,0,0,.75)"), (o.shadowBlur = 6 * this.k), (o.shadowOffsetY = 1)),
           // 밝은 마루 위에서도 읽히게 얇은 어두운 테두리를 두른다
-          me && me.look && !r.glow && ((o.strokeStyle = "rgba(6,8,18,.62)"), (o.lineWidth = Math.max(2, 3.4 * this.k)), (o.lineJoin = "round"), o.strokeText(t, 0, 0)),
+          me && me.look && !r.glow && !r.plain && ((o.strokeStyle = "rgba(6,8,18,.62)"), (o.lineWidth = Math.max(2, 3.4 * this.k)), (o.lineJoin = "round"), o.strokeText(t, 0, 0)),
           (o.fillStyle = r.c || "#fff"),
           o.fillText(t, 0, 0));
         let l = o.measureText(t).width;
@@ -250,17 +251,17 @@
           e.rotate(-0.05),
           e.transform(1, 0, -0.2, 1, 0, 0),
           e.scale(a, a),
-          (e.font = `900 ${u * n}px ${gp}`),
+          (e.font = `400 ${u * n}px NKB,NKH,${gp}`),
           (e.textAlign = "center"),
           (e.textBaseline = "middle"),
           (e.lineJoin = "round"));
         let m = Math.min(1, (this.w * 0.8) / e.measureText(t.s).width),
           x = u * n * m;
-        ((e.font = `900 ${x}px ${gp}`),
+        ((e.font = `400 ${x}px NKB,NKH,${gp}`),
           (e.shadowColor = Vt),
           (e.shadowBlur = 60 * n),
           (e.lineWidth = x * 0.2),
-          (e.strokeStyle = "#1a0014"),
+          (e.strokeStyle = "#140a06"),
           e.strokeText(t.s, 0, 0),
           (e.shadowBlur = 0),
           (e.fillStyle = Vt),
@@ -272,7 +273,7 @@
         (g.addColorStop(0, "#fff"),
           g.addColorStop(0.46, "#ffe98a"),
           g.addColorStop(0.54, "#ff9a2e"),
-          g.addColorStop(1, "#ff2d8e"),
+          g.addColorStop(1, "#f0480f"),
           (e.fillStyle = g),
           e.fillText(t.s, 0, 0),
           e.restore());
@@ -299,39 +300,45 @@
           this.slab(r, o, s * t, 7 * n, t < 0.25 ? "#ff5a5a" : _e, 0.95, 3),
           this.text("순간 가속 Tab", r + s + 22 * n, o + 3 * n, 17, { w: 700, c: e > 0 ? "#7f88a3" : te }));
       }
+      // 왼쪽이 밝은 기울어진 띠. 고른 것은 주황, 나머지는 어두운 유리
       button(t, e, n, s, r, o, l, a) {
-        let c = this.k;
-        (this.slab(n, s, r, o, l ? Vt : "rgba(9,10,24,.72)", l ? 0.94 : 1, 12),
-          l || this.slab(n, s, 5 * c, o, "rgba(255,255,255,.5)", 1, 12),
-          this.text(e, n + 28 * c, s + o / 2, 27, { skew: 1, c: "#fff" }),
-          a && this.text(a, n + r - 18 * c, s + o / 2, 18, { al: "right", w: 600, c: l ? "#ffe3f0" : "#aeb6cc" }),
+        let c = this.k,
+          g = this.g,
+          q = Math.min(12 * c, o * 0.2);
+        (g.save(), para(g, n, s, r, o, q));
+        g.fillStyle = l
+          ? grad(g, n, 0, n + r, 0, [0, "#ff8d3f"], [1, "#fb4a19"])
+          : grad(g, n, 0, n + r, 0, [0, "rgba(13,26,46,.90)"], [0.7, "rgba(11,22,40,.62)"], [1, "rgba(9,18,34,.34)"]);
+        g.fill();
+        g.clip();
+        g.fillStyle = l ? "#fff1e4" : "rgba(168,200,236,.30)";
+        l ? (para(g, n, s, 5 * c, o, q), g.fill()) : g.fillRect(n - q, s + o - Math.max(1, 1.5 * c), r + 2 * q, 2 * c);
+        g.restore();
+        if (l) for (let m of [0, 1]) this.slab(n + r + (8 + m * 11) * c, s, 5 * c, o, "#fb5a22", 0.85 - m * 0.4, q / c);
+        let has = !!ICO[t],
+          z = Math.min(27, (o / c) * 0.52);
+        (has && icon(g, t, n + 38 * c, s + o / 2, z * 1.05 * c, l ? "#140c08" : "#eef4fc", 2.1),
+          this.text(e, n + (has ? 68 : 28) * c, s + o / 2 + 1, z, { skew: 1, w: 900, c: l ? "#140c08" : "#fff", plain: 1 }),
+          a && this.text(a, n + r - 20 * c, s + o / 2, 18, { al: "right", w: 700, c: l ? "#3a1608" : "#a9bdd6", plain: 1 }),
           this.hits.push({ id: t, x: n, y: s, w: r, h: o }));
       }
-      title(t) {
-        let e = this.k,
-          n = 92 * e,
-          s = 150 * e,
-          r = Math.sin(t * 1.7) + Math.sin(t * 4.3) > 1.6 && Math.sin(t * 60) > 0 ? 0.35 : 1;
-        (this.text("네온 코트", n, s, 104, { w: 900, skew: 1, c: "#fff", glow: Vt, blur: 46, a: r }),
-          this.text(this.pad ? "친구와 1대1, 그리고 3대3" : "거리 농구, 기술 53가지와 도전 5가지", n + 6 * e, s + 78 * e, 27, {
-            skew: 1,
-            c: "#bfeaff",
-            w: 700,
-          }));
-      }
-      menu(t, e, n) {
-        this.title(n);
-        let s = this.k;
-        // 낮은 화면에서도 마지막 칸까지 보이게 칸 간격을 줄이고, 휴대폰을 눕히면 두 줄로 나눈다
-        let top = 292 * s,
-          left = this.h - top - (this.pad ? 18 : 60) * s,
-          two = this.pad && this.w > this.h && left / t.length < 46,
-          rows = two ? Math.ceil(t.length / 2) : t.length,
-          step = Math.min((two ? 104 : 72) * s, left / rows);
-        (t.forEach((r, o) =>
-          this.button(r.id, r.s, (92 + (two ? ((o / rows) | 0) * 452 : 0)) * s, top + (o % rows) * step, 430 * s, step * 0.82, o === e, r.sub),
-        ),
-          this.pad || this.text("위아래 키와 Enter, 또는 마우스", 92 * s, top + rows * step + 24 * s, 18, { w: 600, c: "#9aa3bd" }));
+      menu(t, e, kit, map) {
+        let s = this.k,
+          g = this.g,
+          wide = this.w > this.h;
+        // 글자가 놓이는 쪽만 어둡게 눌러 준다
+        g.fillStyle = wide
+          ? grad(g, 0, 0, this.w * 0.62, 0, [0, "rgba(3,9,20,.86)"], [0.55, "rgba(3,9,20,.46)"], [1, "rgba(3,9,20,0)"])
+          : grad(g, 0, 0, 0, this.h, [0, "rgba(3,9,20,.82)"], [0.55, "rgba(3,9,20,.30)"], [1, "rgba(3,9,20,.62)"]);
+        g.fillRect(0, 0, this.w, this.h);
+        g.fillStyle = grad(g, 0, this.h * 0.72, 0, this.h, [0, "rgba(3,9,20,0)"], [1, "rgba(3,9,20,.72)"]);
+        g.fillRect(0, this.h * 0.7, this.w, this.h * 0.3 + 1);
+        wordmark(this, 92 * s, 128 * s, 96);
+        // 낮은 화면에서도 마지막 칸까지 보이게 칸 간격을 줄인다
+        let top = 238 * s,
+          step = Math.min((this.pad ? 86 : 76) * s, (this.h - top - (wide ? 84 : 190) * s) / t.length);
+        t.forEach((r, o) => this.button(r.id, r.s, 92 * s, top + o * step, 430 * s, step * 0.84, o === e || (e < 0 && !o), r.sub));
+        nameTag(this, kit, map);
       }
       shade(t = 0.6) {
         ((this.g.fillStyle = `rgba(5,6,16,${t})`), this.g.fillRect(0, 0, this.w, this.h));
@@ -458,12 +465,14 @@
           ));
       }
       loading(t, e) {
-        ((this.g.fillStyle = "#05060f"), this.g.fillRect(0, 0, this.w, this.h));
-        let n = this.k;
-        (this.text("네온 코트", this.w / 2, this.h / 2 - 40 * n, 84, { al: "center", w: 900, skew: 1, glow: Vt, blur: 40 }),
+        let g = this.g,
+          n = this.k;
+        g.fillStyle = grad(g, 0, 0, 0, this.h, [0, "#050b16"], [1, "#0c1c33"]);
+        g.fillRect(0, 0, this.w, this.h);
+        (wordmark(this, this.w / 2 - 218 * n, this.h / 2 - 44 * n, 88),
           this.slab(this.w / 2 - 180 * n, this.h / 2 + 40 * n, 360 * n, 8 * n, "rgba(255,255,255,.15)", 1, 3),
           this.slab(this.w / 2 - 180 * n, this.h / 2 + 40 * n, 360 * n * t, 8 * n, Vt, 1, 3),
-          this.text(e, this.w / 2, this.h / 2 + 78 * n, 20, { al: "center", w: 600, c: "#aeb6cc" }));
+          this.text(e, this.w / 2, this.h / 2 + 78 * n, 19, { al: "center", w: 600, c: "#aebfd4", plain: 1 }));
       }
     };
   var iw = { dunk: "덩크", layup: "레이업", euro: "유로스텝", fade: "페이더웨이", stepj: "스텝백 슛", jumper: "슛" },
@@ -478,7 +487,7 @@
           (this.used = 0));
       }
       size(t) {
-        let e = (this.u = tt(Math.min(t.w / 1180, t.h / 820), 0.52, 1.25));
+        let e = (this.u = tt(Math.min(t.w / 1180, t.h / 820), 0.62, 1.25));
         return ((this.w = t.w), (this.h = t.h), e);
       }
       layout(t, e, n, s) {
@@ -571,56 +580,87 @@
       draw(t, e, n) {
         let s = t.g,
           r = this.u,
-          o = t.k;
-        s.save();
-        let l = this.stick,
+          o = t.k,
+          TAU = Math.PI * 2,
+          l = this.stick,
           a = l ? l.x0 : 156 * r,
           c = l ? l.y0 : t.h - 160 * r,
           u = 74 * r,
-          h = l ? 1 : 0.55,
           d = l ? Math.hypot(l.x - l.x0, l.y - l.y0) : 0,
-          p = d > u * 0.96;
-        ((s.globalAlpha = h),
-          (s.lineWidth = 3 * r),
-          (s.fillStyle = "rgba(8,10,24,.38)"),
-          (s.strokeStyle = p ? te : "rgba(255,255,255,.55)"),
-          s.beginPath(),
-          s.arc(a, c, u * 1.18, 0, 7),
-          s.fill(),
-          s.stroke());
-        let m = d > u ? u / d : 1;
-        ((s.fillStyle = p ? te : "rgba(255,255,255,.85)"),
-          s.beginPath(),
-          s.arc(l ? l.x0 + (l.x - l.x0) * m : a, l ? l.y0 + (l.y - l.y0) * m : c, 30 * r, 0, 7),
-          s.fill(),
-          s.restore(),
-          !l &&
-            this.used < 3 &&
-            (t.text("움직이기", a, c - u * 1.18 - 22 * r, (19 * r) / o, { al: "center", w: 700 }),
-            t.text("끝까지 밀면 달려요", a, c + u * 1.18 + 20 * r, (15 * r) / o, { al: "center", w: 600, c: "#cfd7ea" })));
+          p = d > u * 0.96,
+          R = u * 1.22,
+          m = d > u ? u / d : 1,
+          kx = l ? l.x0 + (l.x - l.x0) * m : a,
+          ky = l ? l.y0 + (l.y - l.y0) * m : c;
+        s.save();
+        s.globalAlpha = l ? 1 : 0.8;
+        s.fillStyle = "rgba(8,16,30,.46)";
+        s.strokeStyle = p ? "rgba(82,234,255,.95)" : "rgba(226,238,252,.42)";
+        s.lineWidth = 2.5 * r;
+        s.beginPath();
+        s.arc(a, c, R, 0, TAU);
+        s.fill();
+        s.stroke();
+        s.setLineDash([7 * r, 8 * r]);
+        s.strokeStyle = "rgba(226,238,252,.34)";
+        s.lineWidth = 1.6 * r;
+        s.beginPath();
+        s.arc(a, c, R * 0.66, 0, TAU);
+        s.stroke();
+        s.setLineDash([]);
+        s.strokeStyle = "rgba(240,247,255,.85)";
+        s.lineWidth = 3 * r;
+        s.lineJoin = s.lineCap = "round";
+        s.beginPath();
+        s.moveTo(a - 8 * r, c - R + 21 * r);
+        s.lineTo(a, c - R + 13 * r);
+        s.lineTo(a + 8 * r, c - R + 21 * r);
+        s.stroke();
+        let kg = s.createRadialGradient(kx, ky - 10 * r, 2 * r, kx, ky, 34 * r);
+        kg.addColorStop(0, p ? "#d6fbff" : "#ffffff");
+        kg.addColorStop(1, p ? "#5fdcf0" : "#b9c4d2");
+        s.fillStyle = kg;
+        s.shadowColor = "rgba(0,0,0,.45)";
+        s.shadowBlur = 12 * r;
+        s.beginPath();
+        s.arc(kx, ky, 33 * r, 0, TAU);
+        s.fill();
+        s.restore();
+        !l &&
+          this.used < 3 &&
+          (t.text("움직이기", a, c - R - 22 * r, (19 * r) / o, { al: "center", w: 700 }),
+          t.text("끝까지 밀면 달려요", a, c + R + 20 * r, (15 * r) / o, { al: "center", w: 600, c: "#cfd7ea" }));
         for (let x of this.list) {
           let g = this.held[x.id],
             f = x.id === "burst" && n.bcd > 0 ? tt(n.bcd / 1.25) : 0;
           this.glow[x.id] = Math.max(g ? 0.8 : 0, (this.glow[x.id] || 0) * Math.exp(-e * 7));
           let y = this.glow[x.id],
-            v = x.r > 60 * r;
-          (s.save(),
-            (s.fillStyle = "rgba(8,10,24,.55)"),
-            s.beginPath(),
-            s.arc(x.x, x.y, x.r * (1 + y * 0.06), 0, 7),
-            s.fill(),
-            (s.globalAlpha = (v ? 0.55 : 0.2) + y * 0.45),
-            (s.fillStyle = x.c),
-            s.fill(),
-            (s.globalAlpha = f ? 0.35 : 1),
-            (s.lineWidth = (v ? 4 : 3) * r),
-            (s.strokeStyle = x.c),
-            s.stroke(),
-            f && ((s.globalAlpha = 1), s.beginPath(), s.arc(x.x, x.y, x.r, -Math.PI / 2, -Math.PI / 2 + (1 - f) * 2 * Math.PI), s.stroke()),
-            s.restore());
+            v = x.r > 60 * r,
+            q = x.r * (1 - y * 0.05),
+            col = x.c === _e ? "#eaf3fd" : x.c,
+            gr = s.createLinearGradient(0, x.y - q, 0, x.y + q);
+          v
+            ? (gr.addColorStop(0, x.id === "pass" ? "#3fdc93" : "#ff9147"), gr.addColorStop(1, x.id === "pass" ? "#12864f" : "#f04813"))
+            : (gr.addColorStop(0, `rgba(${30 + 70 * y},${46 + 70 * y},${72 + 70 * y},.88)`), gr.addColorStop(1, "rgba(9,17,31,.88)"));
+          s.save();
+          s.globalAlpha = f ? 0.6 : 1;
+          s.shadowColor = v ? "rgba(255,96,30,.55)" : "rgba(0,0,0,.4)";
+          s.shadowBlur = (v ? 18 : 10) * r;
+          s.fillStyle = gr;
+          s.beginPath();
+          s.arc(x.x, x.y, q, 0, TAU);
+          s.fill();
+          s.shadowBlur = 0;
+          s.lineWidth = (v ? 3 : 2) * r;
+          s.strokeStyle = v ? "rgba(255,226,200,.95)" : x.c === _e ? "rgba(206,224,244,.62)" : x.c;
+          s.stroke();
+          v && ((s.strokeStyle = "rgba(255,255,255,.28)"), (s.lineWidth = 1.5 * r), s.beginPath(), s.arc(x.x, x.y, q - 7 * r, 0, TAU), s.stroke());
+          f && ((s.globalAlpha = 1), (s.strokeStyle = x.c), (s.lineWidth = 4 * r), s.beginPath(), s.arc(x.x, x.y, q, -Math.PI / 2, -Math.PI / 2 + (1 - f) * TAU), s.stroke());
+          s.restore();
           let b = [...x.ko].length,
-            _ = Math.min(v ? 30 : 21, ((x.r / r) * 1.62) / b);
-          t.text(x.ko, x.x, x.y + 1, (_ * r) / o, { al: "center", w: 900, a: f ? 0.5 : 1 });
+            z = Math.min(v ? 25 : 16.5, ((x.r / r) * 1.8) / b);
+          icon(s, x.id, x.x, x.y - q * (v ? 0.2 : 0.24), q * (v ? 0.62 : 0.66), v ? "#fff" : col, 1.9);
+          t.text(x.ko, x.x, x.y + q * (v ? 0.44 : 0.42), (z * r) / o, { al: "center", w: v ? 900 : 799, a: f ? 0.6 : 1, c: v ? "#fff" : col, plain: 1, fit: 1 });
         }
       }
     },
@@ -636,8 +676,19 @@
       );
     },
     jg = (i, t, e, n, s, r) => i.hits.push({ id: t, x: e, y: n, w: s, h: r });
-  function Ts(i, t, e, n, s, r, o, l = "rgba(9,10,24,.80)", a = 26, c = "#fff") {
-    (i.slab(n, s, r, o, l, 1, 8), i.text(e, n + r / 2, s + o / 2 + 1, a, { al: "center", w: 900, c }), jg(i, t, n, s, r, o));
+  function Ts(i, t, e, n, s, r, o, l = "", a = 26, c = "#fff") {
+    let g = i.g,
+      q = Math.min(8 * i.k, o * 0.12),
+      hot = l === Vt;
+    g.save();
+    para(g, n, s, r, o, q);
+    g.fillStyle = hot ? grad(g, n, 0, n + r, 0, [0, "#ff8d3f"], [1, "#fb4a19"]) : l || grad(g, 0, s, 0, s + o, [0, "rgba(24,42,68,.92)"], [1, "rgba(11,22,40,.92)"]);
+    g.fill();
+    g.lineWidth = Math.max(1, 1.5 * i.k);
+    g.strokeStyle = hot ? "rgba(255,232,214,.8)" : "rgba(168,200,236,.36)";
+    g.stroke();
+    g.restore();
+    (i.text(e, n + r / 2, s + o / 2 + 1, a, { al: "center", w: 900, c: hot ? "#140c08" : c, plain: 1 }), jg(i, t, n, s, r, o));
   }
   function Kg(i, t, e) {
     let n = i.k,
@@ -647,7 +698,7 @@
       l = i.g,
       a = t.state === "dead";
     if (
-      (i.shade(0.58), i.text(t.n === 2 ? "친구와 1대1" : "3대3", o, 86 * n, 64, { al: "center", w: 900, skew: 1, glow: Vt, blur: 34 }), a)
+      (backdrop(i, t.n === 2 ? 0 : 1), i.text(t.n === 2 ? "친구와 1대1" : "3대3", o, 86 * n, 64, { al: "center", w: 900, skew: 1, plain: 1 }), a)
     ) {
       (i.text(t.why, o, r * 0.42, 30, { al: "center", w: 800, c: "#ffd9a0" }),
         Ts(i, "back", "돌아가기", o - 330 * n, r * 0.56, 300 * n, 76 * n),
@@ -661,7 +712,7 @@
     }
     if (
       (t.host && !t.solo
-        ? (i.text(t.code.replace(/(...)(...)/, "$1 $2"), o, 186 * n, 84, { al: "center", w: 900, c: _e, glow: _e, blur: 22 }),
+        ? (i.text(t.code.replace(/(...)(...)/, "$1 $2"), o, 186 * n, 84, { al: "center", w: 900, c: _e, plain: 1 }),
           i.text(Ta === "free" ? "링크만 누르면 바로 들어와요. 가입도 계정도 필요 없어요" : "친구에게 링크를 보내면 바로 들어올 수 있어요", o, 252 * n, 23, { al: "center", w: 700, c: "#d5dbea" }),
           t.link
             ? Ts(i, "copy", e.copied ? "됐어요!" : Ta === "free" && e.touch ? "친구에게 보내기" : "링크 복사", o - 170 * n, 284 * n, 340 * n, 78 * n, e.copied ? "#1f9d5a" : Vt, 30)
@@ -690,9 +741,12 @@
         let p = o + (h ? 40 : -340) * n,
           m = 300 * n,
           x = h === 0 ? t.host || t.state === "in" : !!u;
-        (i.slab(p, c, m, 96 * n, x ? "rgba(24,28,62,.92)" : "rgba(10,12,28,.70)", 1, 8),
-          i.slab(p, c, 9 * n, 96 * n, h ? _e : Vt, 1, 8),
-          i.text(d, p + m / 2, c + 49 * n, x ? 32 : 24, { al: "center", w: 900, c: x ? "#fff" : "#9aa3bd" }));
+        let y = t.seats[h] && x ? wo[t.seats[h].kit] : null;
+        (i.slab(p, c, m, 96 * n, x ? "rgba(16,30,52,.94)" : "rgba(8,15,28,.78)", 1, 8),
+          y && headshot(i.g, y.who, p + 14 * n, c + 4 * n, 88 * n, 8 * n, y.base),
+          i.slab(p, c, 9 * n, 96 * n, h ? HOT : _e, 1, 8),
+          y && i.text(y.ko, p + 116 * n, c + 66 * n, 19, { w: 700, c: "#a9bdd6", plain: 1 }),
+          i.text(d, y ? p + 116 * n : p + m / 2, c + (y ? 34 : 49) * n, x ? 32 : 24, { al: y ? "left" : "center", w: 900, c: x ? "#fff" : "#9fb0c6", plain: 1 }));
       }
       (i.text("대", o, c + 49 * n, 28, { al: "center", w: 900, c: Nt }),
         u && t.seats[0]
@@ -703,7 +757,7 @@
       if (t.host && !u)
         Object.entries(zl).forEach(([h, d], p) => {
           let m = h === t.court;
-          Ts(i, "m" + h, d, o + (p - 1.5) * 236 * n + 8 * n, 404 * n, 220 * n, 62 * n, m ? "#17a35b" : "rgba(38,44,84,.90)", 23, m ? "#fff" : "#cfd7ea");
+          Ts(i, "m" + h, d, o + (p - 2) * 236 * n + 8 * n, 404 * n, 220 * n, 62 * n, m ? Vt : "", 22, "#d6e2f0");
         });
     } else {
       let c = t.solo ? 290 * n : 432 * n,
@@ -711,30 +765,35 @@
         h = 82 * n;
       ([0, 1].forEach((d) => {
         let p = o + (d ? 30 : -300) * n + 0;
-        i.text(d ? "상대 팀" : "우리 팀", p + u / 2, c - 26 * n, 24, { al: "center", w: 900, c: d ? _e : Vt, skew: 1 });
+        i.text(d ? "상대 팀" : "우리 팀", p + u / 2, c - 26 * n, 24, { al: "center", w: 900, c: d ? HOT : _e, skew: 1 });
         for (let m = 0; m < 3; m++) {
           let x = t.me < 3 ? 0 : 1,
             g = (d ? 1 - x : x) * 3 + m,
             f = t.seats[g],
             y = g === t.me,
             v = c + m * (h + 12 * n);
-          (i.slab(p, v, u, h, y ? (d ? _e : Vt) : f ? "rgba(24,28,62,.92)" : "rgba(10,12,28,.66)", y ? 0.92 : 1, 6),
-            i.text(y ? "나" : f ? "친구" : "컴퓨터", p + u / 2, v + h / 2 - (f ? 0 : 9 * n), 27, {
-              al: "center",
-              w: 900,
-              c: f ? "#fff" : "#aeb6cc",
-            }),
+          (i.slab(p, v, u, h, y ? "rgba(38,70,108,.96)" : f ? "rgba(20,38,64,.94)" : "rgba(8,15,28,.80)", 1, 6),
+            i.slab(p, v, 6 * n, h, d ? HOT : _e, 1, 6),
+            headshot(i.g, (d ? 3 : 0) + m, p + 12 * n, v + 4 * n, h - 8 * n, 6 * n, d ? "#171923" : "#d9dde2"),
+            i.text(y ? "나" : f ? "친구" : "컴퓨터", p + h + 22 * n, v + h / 2 - (f || n <= 0.5 ? 0 : 10 * n), 27, { w: 900, c: f ? "#fff" : "#b7c5d8", plain: 1 }),
             f ||
-              (i.text("누르면 이 자리로", p + u / 2, v + h / 2 + 20 * n, 16, { al: "center", w: 600, c: "#7f88a3" }),
+              (n > 0.5 && i.text("누르면 이 자리로", p + h + 22 * n, v + h / 2 + 20 * n, 15, { w: 600, c: "#8fa3bd", plain: 1 }),
               jg(i, "s" + g, p, v, u, h)));
         }
       }),
         t.host
-          ? Ts(i, "go", "시작", o - 170 * n, r - 124 * n, 340 * n, 84 * n, "#17a35b", 36)
+          ? (Ts(i, "go", "시작", o - 170 * n, r - 124 * n, 340 * n, 84 * n, Vt, 36),
+            Object.entries(zl).forEach(([q, d], p) => {
+              // 넓은 화면은 왼쪽에 세로로, 세운 화면은 시작 단추 위에 가로로
+              let side = s > r,
+                w = side ? 200 * n : Math.min(236 * n, (s - 60 * n) / 4),
+                on = q === t.court;
+              Ts(i, "m" + q, d, side ? 48 * n : o + (p - 2) * w, side ? (300 + p * 76) * n : r - 214 * n, side ? w : w - 14 * n, 62 * n, on ? Vt : "", 21, "#d6e2f0");
+            }))
           : i.text("방장이 시작하기를 기다리는 중", o, r - 84 * n, 26, { al: "center", c: te, a: 0.65 + 0.35 * Math.sin(e.t * 4) }));
     }
-    (Ts(i, "back", "나가기", 40 * n, 44 * n, 170 * n, 66 * n, "rgba(9,10,24,.80)", 24),
-      t.host && Ts(i, "enter", "번호로 들어가기", s - 300 * n, 44 * n, 260 * n, 66 * n, "rgba(9,10,24,.80)", 23));
+    (Ts(i, "back", "나가기", 40 * n, 44 * n, 170 * n, 66 * n, "", 23),
+      t.host && Ts(i, "enter", "번호로 들어가기", s - 300 * n, 44 * n, 260 * n, 66 * n, "", 23));
   }
   function Wg(i, t) {
     let e = i.k,
@@ -742,10 +801,10 @@
       s = Math.max(300 * e, i.h * 0.34),
       r = 92 * e,
       o = 14 * e;
-    (i.shade(0.62), i.text("친구 방 번호", n, 86 * e, 56, { al: "center", w: 900, skew: 1, glow: _e }));
+    (backdrop(i, 0), i.text("친구 방 번호", n, 86 * e, 56, { al: "center", w: 900, skew: 1, plain: 1 }));
     for (let l = 0; l < 6; l++) {
       let a = n - 285 * e + l * 98 * e;
-      (i.slab(a, 150 * e, 80 * e, 96 * e, l === t.length ? "rgba(47,224,255,.30)" : "rgba(10,12,28,.85)", 1, 4),
+      (i.slab(a, 150 * e, 80 * e, 96 * e, l === t.length ? "rgba(255,106,46,.42)" : "rgba(12,24,42,.90)", 1, 4),
         t[l] && i.text(t[l], a + 40 * e, 200 * e, 54, { al: "center", w: 900 }));
     }
     (["1", "2", "3", "4", "5", "6", "7", "8", "9", "지움", "0"].forEach((l, a) => {
@@ -759,42 +818,63 @@
         s + u * (r * 0.86 + o),
         r,
         r * 0.86,
-        "rgba(20,24,54,.92)",
+        "",
         l.length > 1 ? 24 : 38,
       );
     }),
-      Ts(i, "back", "나가기", 40 * e, 44 * e, 170 * e, 66 * e, "rgba(9,10,24,.80)", 24));
+      Ts(i, "back", "나가기", 40 * e, 44 * e, 170 * e, 66 * e, "", 23));
   }
-  function qg(i, t, e, n, s) {
-    let r = i.k,
+  // 점수판: 왼쪽이 나(하늘색), 오른쪽이 상대(주황). f = [내 얼굴, 상대 얼굴], tag = 코트 이름
+  function qg(i, t, e, n, s, f, tag) {
+    let r = i.k * (i.pad ? 1.12 : 1),
+      q = r / i.k,
+      g = i.g,
       o = i.w / 2,
-      l = 22 * r,
-      a = 58 * r,
-      c = 210 * r,
-      u = 96 * r,
-      h = t.players[e].tm;
+      l = 20 * r,
+      a = 62 * r,
+      c = 214 * r,
+      u = 92 * r,
+      h = t.players[e].tm,
+      box = (x, y, w, hh, rr) => (g.beginPath(), g.roundRect ? g.roundRect(x, y, w, hh, rr) : g.rect(x, y, w, hh));
+    g.save();
+    g.shadowColor = "rgba(0,0,0,.45)";
+    g.shadowBlur = 16 * r;
+    box(o - u / 2 - c, l, u + 2 * c, a, 12 * r);
+    g.fillStyle = "rgba(10,20,36,.90)";
+    g.fill();
+    g.restore();
     [h, 1 - h].forEach((m, x) => {
       i.bump[m] = (i.bump[m] || 0) * Math.exp(-n * 5);
-      let g = x ? o + u / 2 : o - u / 2 - c,
-        f = x ? _e : Vt,
+      let p = x ? o + u / 2 : o - u / 2 - c,
+        col = x ? HOT : _e,
         y = t.ball.state === "held" && t.players[t.ball.owner].tm === m;
-      (i.slab(g, l, c, a, "rgba(8,9,20,.82)", 1),
-        i.slab(x ? g + c - 8 * r : g, l, 8 * r, a, f, 1),
-        i.text(s[x], x ? g + c - 28 * r : g + 28 * r, l + a / 2, 23, { al: x ? "right" : "left", skew: 1 }),
-        i.text(String(t.score[m]), x ? g + 44 * r : g + c - 44 * r, l + a / 2 + 1, 42, {
-          al: "center",
-          skew: 1,
-          w: 900,
-          scale: 1 + i.bump[m] * 0.6,
-          c: i.bump[m] > 0.05 ? Nt : "#fff",
-        }),
-        y && i.slab(g + 14 * r, l + a + 5 * r, c - 28 * r, 5 * r, Nt, 1, 2));
+      headshot(g, f[x], x ? p + c - a : p, l, a, x ? [0, 12 * r, 12 * r, 0] : [12 * r, 0, 0, 12 * r], "#1b2c45");
+      g.save();
+      box(x ? p + c - 9 * r : p, l, 9 * r, a, x ? [0, 12 * r, 12 * r, 0] : [12 * r, 0, 0, 12 * r]);
+      g.fillStyle = col;
+      g.fill();
+      g.restore();
+      i.text(s[x], x ? p + c - a - 12 * r : p + a + 12 * r, l + a / 2 + r, 21 * q, { al: x ? "right" : "left", skew: 1, w: 900, c: col, plain: 1 });
+      i.text(String(t.score[m]), x ? p + 38 * r : p + c - 38 * r, l + a / 2 + 2 * r, 46 * q, {
+        al: "center",
+        w: 900,
+        plain: 1,
+        scale: 1 + i.bump[m] * 0.6,
+        c: i.bump[m] > 0.05 ? Nt : "#fff",
+      });
+      y && i.slab(p + 14 * r, l + a + 5 * r, c - 28 * r, 4 * r, col, 1, 2);
     });
     let d = Math.max(0, t.clock),
       p = d < 4 && t.phase === "live";
-    (i.slab(o - u / 2, l, u, a, p ? "rgba(200,20,50,.95)" : "rgba(22,24,46,.94)"),
-      i.text(d < 4 ? d.toFixed(1) : String(Math.ceil(d)), o, l + a / 2 + 1, 33, { al: "center", w: 900, skew: 1 }),
-      i.text(`먼저 ${t.win}점`, o, l + a + 18 * r, 17, { al: "center", w: 700, c: "#cfd7ea" }));
+    box(o - u / 2, l - 6 * r, u, a + 12 * r, 9 * r);
+    g.fillStyle = p ? "#c3261d" : "#05080f";
+    g.fill();
+    (i.text(d < 4 ? d.toFixed(1) : String(Math.ceil(d)), o, l + a * 0.4, 38 * q, { al: "center", w: 900, plain: 1 }),
+      i.text(`${t.win}점 선승`, o, l + a * 0.86, 14.5 * q, { al: "center", w: 700, c: "#d4deeb", plain: 1, fit: 1 }));
+    if (i.w > i.h * 1.3 && (i.w / 2 - c - u / 2) > 250 * r) {
+      for (let m of [0, 1]) i.slab((30 + m * 11) * r, l + 6 * r, 7 * r, 34 * r, HOT, 1, 3.4 * q);
+      (i.text("네온 코트", 58 * r, l + 24 * r, 30 * q, { w: 900, skew: 1 }), i.text(tag, 56 * r, l + 54 * r, 15 * q, { w: 700, c: "#eef4fc" }));
+    }
   }
   var sw = [
     ["W A S D", "움직이기. Shift를 같이 누르면 달려요", "#fff"],
@@ -826,5 +906,5 @@
         let h = (170 + u * 64) * s;
         (i.text(l, r - 130 * s, h, 25, { al: "right", w: 900, c }), i.text(a, r - 100 * s, h, 21, { w: 600 }));
       }),
-      t.forEach((l, a) => Ts(i, l.id, l.s, r - 150 * s, i.h - 120 * s, 300 * s, 74 * s, a === e ? Vt : "rgba(9,10,24,.80)")));
+      t.forEach((l, a) => Ts(i, l.id, l.s, r - 150 * s, i.h - 120 * s, 300 * s, 74 * s, a === e ? Vt : "")));
   }
