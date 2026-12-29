@@ -39,16 +39,17 @@
       : rn.get("low", !1)
         ? { low: !0, msaa: 0, shadow: 1024, refl: 0.35, rain: 700, dpr: 1 }
         : { low: !1, msaa: 4, shadow: 2048, refl: 0.5, rain: 1500, dpr: 1.5 },
+    // 선수 여섯 명. who = 얼굴 번호, 같은 사람이 다른 옷을 입을 수도 있다
     wo = [
-      { ko: "네온", need: 0, base: "#10131f", trim: "#ff2d8e", ink: "#f6f7fb", shoe: "#f2f3f7", glow: "#ff2d8e" },
-      { ko: "얼음", need: 0, base: "#e6ecf6", trim: "#1f7bff", ink: "#12244f", shoe: "#ffffff", glow: "#2fe0ff" },
-      { ko: "불꽃", need: 2, base: "#8c1020", trim: "#ffb020", ink: "#fff3d8", shoe: "#1a1013", glow: "#ff7a18" },
-      { ko: "숲", need: 4, base: "#0d3b2a", trim: "#e8d9a0", ink: "#ffffff", shoe: "#f2f3f7", glow: "#4dff9a" },
-      { ko: "보라", need: 6, base: "#2a1358", trim: "#ffd23f", ink: "#ffe9a0", shoe: "#f7f2ff", glow: "#c04bff" },
-      { ko: "그림자", need: 8, base: "#07080c", trim: "#4a5064", ink: "#cfd6e6", shoe: "#0c0d12", glow: "#e8eeff" },
-      { ko: "노을", need: 10, base: "#e8602c", trim: "#2a1358", ink: "#ffffff", shoe: "#2a1358", glow: "#ffb020" },
-      { ko: "황금", need: 12, base: "#b98612", trim: "#15120a", ink: "#15120a", shoe: "#f0c544", glow: "#ffd23f" },
-    ].map((i) => ({ face: "t1", num: "7", back: "BACKSTREET", sleeve: "R", ui: Vt, ...i })),
+      { ko: "제이", need: 0, who: 0, base: "#f1efe8", trim: "#143872", ink: "#153882", shoe: "#1d4fae", glow: "#62edff", back: "JAY", num: "07", wrist: "#f4f4f4", leg: 1 },
+      { ko: "말릭", need: 0, who: 1, base: "#4733b1", trim: "#c0afff", ink: "#ffffff", shoe: "#b9a6f2", glow: "#bdadff", back: "COLE", num: "16", sleeve: "R", slc: "#f1f1f4" },
+      { ko: "마커스", need: 0, who: 2, base: "#f05b1a", trim: "#191d2b", ink: "#151928", shoe: "#17181d", glow: "#ff9657", back: "REED", num: "34", wrist: "#1b1c22", leg: 1 },
+      { ko: "디온", need: 2, who: 3, base: "#171923", trim: "#ff6633", ink: "#fff5e8", shoe: "#ff6a34", glow: "#ff6633", back: "TIDE", num: "23", sleeve: "L", slc: "#1b1d26" },
+      { ko: "레오", need: 4, who: 4, base: "#171923", trim: "#ff6633", ink: "#fff5e8", shoe: "#eceae6", glow: "#ff6633", back: "VEGA", num: "13", wrist: "#f4f4f4" },
+      { ko: "케이", need: 6, who: 5, base: "#171923", trim: "#ff6633", ink: "#fff5e8", shoe: "#ff6a34", glow: "#ff6633", back: "KAY", num: "55", wrist: "#ff6633", leg: 1 },
+      { ko: "네온 제이", need: 9, who: 0, base: "#10131f", trim: "#ff2d8e", ink: "#f6f7fb", shoe: "#f2f3f7", glow: "#ff2d8e", back: "JAY", num: "07", sleeve: "R" },
+      { ko: "황금 말릭", need: 12, who: 1, base: "#b98612", trim: "#15120a", ink: "#15120a", shoe: "#f0c544", glow: "#ffd23f", back: "COLE", num: "16", sleeve: "R" },
+    ].map((i) => ({ ui: Vt, ...i })),
     Ia = [
       { ko: "가죽", need: 0, base: "#b35a2b", trim: "#241009" },
       { ko: "네온", need: 1, base: "#ff2d8e", trim: "#3a0620" },
@@ -190,7 +191,7 @@
       (Pe = new Tu(Cr)),
       (Fi = new Cu(Cr, fi.low)),
       n0(Bi[1]),
-      (ar = Ql(Bi[0] in wo ? Bi[0] : 0, "7")),
+      (ar = Ql(Bi[0] in wo ? Bi[0] : 0)),
       La([ar]),
       Cr.add(Dr),
       Hi(),
@@ -218,7 +219,8 @@
       new ve({ color: new bt(Vt).multiplyScalar(2.4), transparent: !0, opacity: 0.8, depthWrite: !1, blending: wn }),
     );
   Dr.visible = !1;
-  function Ql(i, t) {
+  // i = 유니폼, t = 입는 사람(비우면 그 유니폼의 주인)
+  function Ql(i, t = wo[i].who) {
     let e = i + "/" + t,
       n = Nu.get(e);
     return (n || ((n = Kw(i, Nu.size, t)), Nu.set(e, n)), n);
@@ -250,11 +252,11 @@
     (zr(xt.map), (mn = xt.me));
     let i = ot.players[mn].tm,
       t = Bi[0],
-      e = xt.n === 2 && xt.seats[1 - mn] ? xt.seats[1 - mn].kit : 1,
-      n = ["7", "11", "23"];
+      e = xt.n === 2 && xt.seats[1 - mn] ? xt.seats[1 - mn].kit : 3;
     (La(
       ot.players.map((s, r) =>
-        xt.n === 2 ? (r === mn ? Ql(t, "7") : Ql(e === t ? (t === 1 ? 0 : 1) : e, "11")) : Ql(s.tm === i ? 0 : 1, n[r % 3]),
+        // 1대1에서 둘의 옷 색이 같으면 상대에게 다른 색 옷을 입힌다
+        xt.n === 2 ? (r === mn ? Ql(t) : Ql(wo[e].base === wo[t].base ? (t === 0 ? 3 : 0) : e, wo[e].who)) : s.tm === i ? Ql(0, r % 3) : Ql(3, 3 + (r % 3)),
       ),
     ),
       Ni.forEach((s, r) => {
@@ -348,9 +350,10 @@
     i[0] === "d" && (i === "dx" ? (Ur = Ur.slice(0, -1)) : Ur.length < 6 && (Ur += i[1]), Ur.length === 6 && $a(2, Ur));
   }
   var Pe0 = new D();
-  function Kw(i, t, e = "7") {
-    let n = { ...wo[i], num: e },
-      s = r1(i, e),
+  function Kw(i, t, e) {
+    let w = wo.find((q) => q.who === e),
+      n = { ...wo[i], num: w.num, back: w.back },
+      s = bp[e],
       r = l1({ ...n, name: n.back, face: o1(s) }),
       o = new uu(e0, r, t);
     return (
@@ -380,7 +383,7 @@
     (e.color.set(t.base), i === 4 && ((e.metalness = 0.5), (e.roughness = 0.3)), (pn.material = e), Pe.skin(e));
   }
   function Ww(i) {
-    ((ar = Ql(i, "7")), La([ar]), ar.snap(ot.players[0]));
+    ((ar = Ql(i)), La([ar]), ar.snap(ot.players[0]));
   }
   function Ku(i) {
     (Hi(),
@@ -1740,8 +1743,8 @@
     best: Mo,
     wear: Bi,
     putOn: s0,
-    cast(i, num = "7") {
-      ar = Ql(i, num);
+    cast(i, who) {
+      ar = Ql(i, who);
       La([ar]);
       ar.snap(ot.players[0]);
       return ar;

@@ -106,10 +106,10 @@ varying vec3 vR,vRN;` + a,
         }),
       ),
       {
-        uni: { ...e, uSl: { value: t(i.trim) }, uKit: { value: t(i.base) }, uFace: { value: i.face } },
+        uni: { ...e, uSl: { value: t(i.slc || i.trim) }, uKit: { value: t(i.slc || i.base) }, uWr: { value: t(i.wrist || "#fff") }, uFace: { value: i.face } },
         vp: "\nattribute vec4 aC,aK; varying vec4 vC; varying vec3 vK; varying vec2 vUa;\n" + EXV,
         sway: " vC=aC; vK=aK.xyz; vUa=uv; transformed+=exprS();",
-        pars: "\nuniform vec3 uSl,uKit; uniform float uWet; uniform sampler2D uFace; varying vec4 vC; varying vec3 vK; varying vec2 vUa; float slv=0.,sfd=0.,hr=0.,det=0.,lip=0.,oil=0.;",
+        pars: "\nuniform vec3 uSl,uKit,uWr; uniform float uWet; uniform sampler2D uFace; varying vec4 vC; varying vec3 vK; varying vec2 vUa; float slv=0.,sfd=0.,hr=0.,det=0.,lip=0.,oil=0.;",
         // 얼굴과 손은 그림, 팔다리는 정점 색. 그림의 잔무늬를 모공과 주름의 높이로도 쓴다
         col: `{ vec3 vc=pow(vC.rgb,vec3(2.2)); float at=smoothstep(.35,.65,vK.x); hr=clamp(vK.y*4.25,0.,1.);
  vec3 fx=texture2D(uFace,vUa).rgb, fb=textureLod(uFace,vUa,3.2).rgb; const vec3 lw=vec3(.3,.59,.11); float l0=dot(fx,lw),l3=dot(fb,lw);
@@ -117,7 +117,9 @@ varying vec3 vR,vRN;` + a,
  diffuseColor.rgb=mix(vc,fx,at); float al=dot(diffuseColor.rgb,lw); diffuseColor.rgb*=mix(.88,.66,smoothstep(.10,.42,al)); }
  float side=${i.sleeve === "L" ? "1." : "-1."}*vR.x; slv=${i.sleeve ? "smoothstep(.317,.320,side)*(1.-smoothstep(.612,.616,side))*step(.95,vR.y)" : "0."};
  float bd=1.-smoothstep(.35,.65,vK.x); float mot=vn(vR*vec3(14.,14.,14.))*.6+vn(vR*46.)*.4; diffuseColor.rgb*=mix(1.,.90+.20*mot,bd); diffuseColor.r*=1.+.05*bd*(vn(vR*22.+7.)-.5);
- oil=at_oil(vR); sfd=1.-smoothstep(.5,1.8,length(fwidth(vR))*2600.); vec3 kit=uSl*(.82+.18*sin(vR.x*2600.)*sfd); kit=mix(kit,uKit,step(.598,side)); diffuseColor.rgb=mix(diffuseColor.rgb,kit*.55,slv);`,
+ oil=at_oil(vR); sfd=1.-smoothstep(.5,1.8,length(fwidth(vR))*2600.); vec3 kit=uSl*(.82+.18*sin(vR.x*2600.)*sfd); kit=mix(kit,uKit,step(.598,side)); diffuseColor.rgb=mix(diffuseColor.rgb,kit*.55,slv);
+ ${i.wrist ? "{ float wb=smoothstep(.560,.562,abs(vR.x))*(1.-smoothstep(.612,.614,abs(vR.x)))*step(.95,vR.y); float sh=sqrt(max(0.,1.-pow((abs(vR.x)-.587)/.027,2.))); diffuseColor.rgb=mix(diffuseColor.rgb,uWr*(.40+.32*sh)*(.86+.14*sin(vR.x*3600.)*sfd),wb); slv=max(slv,wb); }" : ""}
+ ${i.leg ? `{ float lb=smoothstep(.02,.03,vR.x)*(1.-smoothstep(.688,.69,vR.y))*smoothstep(.300,.302,vR.y); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.018,.020,.027)*(.8+.2*sin(vR.y*2200.)*sfd),lb); slv=max(slv,lb); }` : ""}`,
         rough:
           "float swt=vn(vR*vec3(60.,46.,60.)); float bw=smoothstep(.30,.72,vn(vR*vec3(9.,7.,9.)+3.)); roughnessFactor=mix(.60,.34,clamp(uWet*(.35+.65*bw)*(.6+.4*swt)+oil*.45,0.,1.)); roughnessFactor=mix(roughnessFactor,.46,lip); roughnessFactor=mix(roughnessFactor,.85,smoothstep(.1,.6,hr)); roughnessFactor=mix(roughnessFactor,.72,slv); roughnessFactor=clamp(roughnessFactor-det*.12,.2,1.);",
         nor: "normal=bumpN(normal,det*.00042+(vn(vR*230.)*.00013+vn(vR*640.)*.00005+smoothstep(.66,.84,vn(vR*165.))*.00020*uWet*(1.-smoothstep(.1,.4,hr)))*(1.-slv)+sin(vR.y*1500.+vR.x*1500.)*.00007*slv*sfd);",

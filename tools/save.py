@@ -1,10 +1,9 @@
-import os
 # 3부: assets/player.glb (뼈대, 옷, 신발) + assets/people.bin + assets/*.webp
 import sys; sys.argv=['x','jersey']
 from mesh import *; from people import FOLK; from sim import hole,neck
 import pickle,json,struct
 from scipy.spatial import cKDTree
-S=os.environ['NC_WORK']+'/'; OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','assets','')
+S='/tmp/claude-0/s/888754316002/scratchpad/work/'; OUT='/home/user/Basketball/assets/'
 D=pickle.load(open(S+'built.pkl','rb')); Sm=pickle.load(open(S+'topo.pkl','rb'))[0]
 from scipy.sparse import coo_matrix,diags
 # ---------- GLB
@@ -119,18 +118,18 @@ def P_(nm,a,t):
 h=D['hidx']; Bp=D['Bp']; PS=1/16000; P_('pos',np.round(Bp/PS),'i2'); P_('pi',D['pi'],'u2'); P_('uv',np.round(np.clip(D['at'],0,1)*65535),'u2'); P_('kind',D['kind'],'u1'); P_('ji',D['J4'],'u1'); P_('jw',D['W4'],'u1'); P_('ao',np.round(np.nan_to_num(D['ao'],nan=1)*255),'u1'); P_('ih',D['Ih'],'u2'); P_('il',D['Il'],'u2'); P_('hx',h,'u2')
 body=np.nonzero(D['kind']!=1)[0]; P_('cx',body,'u2'); xs=[]
 anyh=np.zeros(len(Bp),bool)
-for i in range(9): anyh|=(D['hl'][i]>0)|(D['bl'][i]>0)
+for i in range(6): anyh|=(D['hl'][i]>0)|(D['bl'][i]>0)
 hh=np.nonzero(anyh)[0]; P_('lx',hh,'u2')
 fs=max(abs(f[h]-Bp[h]).max() for f in D['faces'])/32700
-for i in range(9): P_('f%d'%i,np.round((D['faces'][i][h]-Bp[h])/fs),'i2'); P_('c%d'%i,D['cols'][i][body],'u1'); P_('h%d'%i,D['hl'][i][hh],'u1'); P_('b%d'%i,D['bl'][i][hh],'u1')
+for i in range(6): P_('f%d'%i,np.round((D['faces'][i][h]-Bp[h])/fs),'i2'); P_('c%d'%i,D['cols'][i][body],'u1'); P_('h%d'%i,D['hl'][i][hh],'u1'); P_('b%d'%i,D['bl'][i][hh],'u1')
 es={}
 def exps(tag,L):
     for n,v in zip(D['exv'],L): s=es.setdefault(n,max(abs(D['exv'][n][h]).max(),1e-6)*1.35/127); P_(tag+n,np.round(np.clip(v/s,-127,127)),'i1')
 exps('e_',[v[h] for v in D['exv'].values()])
-for i in range(9):
+for i in range(6):
     V,ds,uv,I=D['brow'][i]; P_('brow%d'%i,np.round(V/PS),'i2'); P_('brow%dU'%i,np.round(np.clip(uv,0,1)*65535),'u2'); P_('brow%dI'%i,I,'u2'); exps('brow%d_'%i,ds)
 for nm in ('lash',):
     Vs,ds,uv,I=D[nm]; P_(nm+'I',I,'u2'); P_(nm+'U',np.round(np.clip(uv,0,1)*65535),'u2'); exps(nm+'_',ds)
-    for i in range(9): P_(nm+str(i),np.round(Vs[i]/PS),'i2')
+    for i in range(6): P_(nm+str(i),np.round(Vs[i]/PS),'i2')
 meta=dict(ps=PS,fs=float(fs),es={k:float(v) for k,v in es.items()},n=len(Bp),nr=len(D['pi']),bt=[[1,2,4,5,8,9,10,12].index(f['brow']) for f in FOLK],eyes=[[round(float(x),5) for x in e] for e in D['eyes']],arrays=A_)
 t=json.dumps(meta,separators=(',',':')).encode(); t+=b' '*(-len(t)%4); open(OUT+'people.bin','wb').write(struct.pack('<I',len(t))+t+bytes(bb)); print('people',4+len(t)+len(bb),'face step mm',fs*1000)

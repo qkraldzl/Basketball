@@ -178,7 +178,7 @@ void main(){ vec3 d=normalize(vD); float hz=max(1e-4,length(d.xz)), te=d.y/hz, a
     sun.shadow.normalBias = 0.014;
     n.add(sun, sun.target);
     n.add(new Mr("#fff3fa", "#c1b1ae", 1.05));
-    let fill = new gl("#c9dcff", 0.58);
+    let fill = new gl("#ffe6d2", 0.58);
     fill.position.set(5, 6, 9);
     n.add(fill);
     // 골대. 기둥은 공과 선수가 부딪히는 자리(lt.poleZ)에 맞춘다

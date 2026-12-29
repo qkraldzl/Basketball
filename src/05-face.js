@@ -48,7 +48,7 @@
     return i;
   };
   // ---------------------------------------------------------------- 사람 데이터
-  // assets/people.bin: MakeHuman(CC0)의 인체와 변형으로 만든, 모두 지어낸 인물 9명.
+  // assets/people.bin: MakeHuman(CC0)의 인체와 변형으로 만든, 모두 지어낸 인물 6명.
   // 정점은 함께 쓰고 머리 모양, 피부색, 머리카락과 수염 길이만 사람마다 다르다. 만드는 법은 tools/README.md
   var PBIN = Ii("@@asset:people.bin@@"),
     SKINS = [
@@ -58,9 +58,6 @@
       "@@asset:skin3.webp@@",
       "@@asset:skin4.webp@@",
       "@@asset:skin5.webp@@",
-      "@@asset:skin6.webp@@",
-      "@@asset:skin7.webp@@",
-      "@@asset:skin8.webp@@",
     ],
     HLEN = [
       "@@asset:hair_len0.webp@@",
@@ -69,28 +66,21 @@
       "@@asset:hair_len3.webp@@",
       "@@asset:hair_len4.webp@@",
       "@@asset:hair_len5.webp@@",
-      "@@asset:hair_len6.webp@@",
-      "@@asset:hair_len7.webp@@",
-      "@@asset:hair_len8.webp@@",
     ],
     EYEPIC = "@@asset:eyes.webp@@",
     LASHPIC = "@@asset:lash.webp@@",
-    BROWPIC = "@@asset:brow.webp@@",
     PB = null,
     EXN = ["blink", "smile", "brow", "effort", "open"],
     // iris = 눈동자 그림 번호, curl = 곱슬거림(0이면 곧은 머리), band = 머리띠
+    // 0 제이, 1 말릭, 2 마커스, 3 디온, 4 레오, 5 케이. hair2 = 긴 윗머리 색, braid = 땋은 머리
     bp = [
-      { hair: "#0d0a09", curl: 1, band: 1, iris: 1 },
-      { hair: "#20140d", curl: 0.55, band: 0, iris: 2 },
-      { hair: "#080606", curl: 1, band: 0, iris: 0 },
-      { hair: "#150e0a", curl: 0.85, band: 1, iris: 2 },
-      { hair: "#0a0807", curl: 1, band: 1, iris: 0 },
-      { hair: "#2b1b11", curl: 0.15, band: 0, iris: 3 },
-      { hair: "#0c0908", curl: 1, band: 0, iris: 1 },
-      { hair: "#0d0b0b", curl: 0, band: 0, iris: 1 },
-      { hair: "#120c09", curl: 1, band: 0, iris: 2 },
+      { hair: "#14100e", curl: 1, band: 0, iris: 1 },
+      { hair: "#120d0a", hair2: "#a8845a", curl: 1, band: 1, iris: 1 },
+      { hair: "#0c0908", curl: 1, band: 0, iris: 0 },
+      { hair: "#110d0b", curl: 0.2, braid: 1, band: 0, iris: 1 },
+      { hair: "#1d130d", curl: 0.42, band: 0, iris: 1 },
+      { hair: "#0c0908", curl: 1, band: 0, iris: 0 },
     ],
-    r1 = (i, t) => bp[(i * 3 + ({ 7: 0, 11: 1, 23: 2 }[t] ?? 0)) % bp.length],
     picMap = new Map();
   // 그림은 처음 쓰일 때 한 번만 푼다
   function pic(b64, o = {}) {
@@ -172,7 +162,7 @@ vec3 exprS(){ return e0.xyz*uE[0]+e1.xyz*uE[1]+e2.xyz*uE[2]+e3.xyz*uE[3]+e4.xyz*
     }
     let H = new Float32Array(n),
       B = new Float32Array(n);
-    PB.a.lx.forEach((v, k) => ((H[v] = PB.a["h" + i][k] / 10), (B[v] = PB.a["b" + i][k] / 10)));
+    PB.a.lx.forEach((v, k) => ((H[v] = PB.a["h" + i][k] / 6), (B[v] = PB.a["b" + i][k] / 6)));
     g = { P, N, H, B };
     PB.geo.set(i, g);
     return g;
@@ -388,18 +378,8 @@ vec3 exprS(){ return e0.xyz*uE[0]+e1.xyz*uE[1]+e2.xyz*uE[2]+e3.xyz*uE[3]+e4.xyz*
       m.receiveShadow = !0;
     }
     // 속눈썹과 눈썹
-    let lm = onHead(i, pieceGeo("lash", id), cardMat(pic(LASHPIC, { flip: 1, data: 1 }), "#0a0706", fu, { blend: 1, ex: 1 })),
-      bm = onHead(
-        i,
-        pieceGeo("brow", id),
-        cardMat(pic(BROWPIC, { flip: 1, data: 1 }), t.hair, fu, {
-          blend: 1,
-          ex: 1,
-          gain: "1.45",
-          tile: new Se(1 / 3, 1 / 3, (PB.bt[id] % 3) / 3, 1 - (Math.floor(PB.bt[id] / 3) + 1) / 3),
-        }),
-      );
-    ((lm.renderOrder = 3), (bm.renderOrder = 2), (lm.castShadow = bm.castShadow = !1));
+    let lm = onHead(i, pieceGeo("lash", id), cardMat(pic(LASHPIC, { flip: 1, data: 1 }), "#0a0706", fu, { blend: 1, ex: 1 }));
+    ((lm.renderOrder = 3), (lm.castShadow = !1));
     // 머리카락과 수염: 두피 위에 얇은 껍질을 여러 겹 쌓아 한 올씩 보이게 한다
     let band = t.band,
       hg = headPart(
@@ -437,36 +417,36 @@ vec3 exprS(){ return e0.xyz*uE[0]+e1.xyz*uE[1]+e2.xyz*uE[2]+e3.xyz*uE[3]+e4.xyz*
     g.setIndex(hg.index);
     g.instanceCount = f;
     g.setAttribute("aH", new oi(Float32Array.from({ length: f }, (_, w) => ((w < f / 2 ? w * 2 + 1 : (w - Math.ceil(f / 2)) * 2) + 0.6) / f), 1));
-    let y = new Ae({ color: new bt(t.hair).multiplyScalar(1.7), roughness: 0.55, envMapIntensity: 0.5, alphaToCoverage: !!e.msaa });
+    let y = new Ae({ color: new bt(t.hair).multiplyScalar(1.7), roughness: 0.7, envMapIntensity: 0.22, alphaToCoverage: !!e.msaa });
     y.onBeforeCompile = (_) => {
-      Object.assign(_.uniforms, fu, { tStr: { value: n1 }, tLen: { value: pic(HLEN[id], { data: 1 }) } });
+      Object.assign(_.uniforms, fu, { tStr: { value: n1 }, tLen: { value: pic(HLEN[id], { data: 1 }) }, uH2: { value: new bt(t.hair2 || t.hair).multiplyScalar(t.hair2 ? 1.5 : 1.7) }, uBr: { value: t.braid || 0 } });
       _.vertexShader = _.vertexShader
-        .replace("#include <common>", "#include <common>\nattribute vec4 aHair; attribute float aH,aCu; varying vec2 vS,vUh; varying float vH,vL,vCu;\n" + EXV)
+        .replace("#include <common>", "#include <common>\nattribute vec4 aHair; attribute float aH,aCu; varying vec2 vS,vUh; varying float vH,vL,vCu,vRow; varying vec3 vHp; uniform float uBr;\n" + EXV)
         .replace(
           "#include <begin_vertex>",
-          `float L=aHair.w; vUh=uv*vec2(1152./732.,1.); vH=aH; vL=L*1000.; vCu=aCu; vec3 c=normalize(position-vec3(0.,1.650,.0)); vS=c.y>-.35?c.xz/(1.02+c.y)*2.27:vec2(c.x,c.y)*2.4; float b=length(aHair.xyz);
+          `float L=aHair.w; vUh=uv*vec2(1152./732.,1.); vH=aH; vL=L*1000.; vCu=aCu; vec3 c=normalize(position-vec3(0.,1.650,.0)); vS=c.y>-.35?c.xz/(1.02+c.y)*2.27:vec2(c.x,c.y)*2.4; float b=length(aHair.xyz); vHp=position; if(uBr>.5){ float an=atan(position.x,position.y-1.625)*3.5; float rw=cos((an-floor(an)-.5)*2.9); L*=.25+.75*rw*(.80+.20*abs(sin(position.z*230.+floor(an)*1.7))); }
  vec3 transformed=position+exprS()+(normal*aH/sqrt(1.+b*b*aH*aH)+aHair.xyz*aH*aH*.9)*L+normal*.0003; transformed+=normal*L*.16*aCu*sin(c.x*70.+c.z*55.+c.y*40.)*aH;`,
         );
       _.fragmentShader = _.fragmentShader
-        .replace("#include <common>", "#include <common>\nuniform sampler2D tStr,tLen; varying vec2 vS,vUh; varying float vH,vL,vCu; vec3 hs;")
+        .replace("#include <common>", "#include <common>\nuniform sampler2D tStr,tLen; uniform vec3 uH2; uniform float uBr; varying vec2 vS,vUh; varying float vH,vL,vCu; varying vec3 vHp; vec3 hs;")
         .replace(
           "#include <map_fragment>",
           `{ vec2 sw=vCu*vH*vec2(sin(vS.y*60.),cos(vS.x*60.))*.024; hs=texture2D(tStr,vS+sw).rgb; float far=clamp(length(fwidth(vS))*64.*.55-.25,0.,1.);
- float len=mix(hs.r,.80,far*.8), cl=textureLod(tStr,vS*.13,2.).r, lm=max(texture2D(tLen,vUh).r,texture2D(tLen,vUh).g), pl=lm*lm*30., dn=smoothstep(.10,.34,lm+(hs.b-.5)*.10), th=smoothstep(.2,1.4,pl); len*=mix(1.,mix(.66,1.14,smoothstep(.45,.85,cl)),smoothstep(5.,12.,vL));
- float a=min((len*th-vH)*7.,mix((1.-vH*.62)*.86-hs.g,.35,far)*4.); a=min(a,(dn-.35-vH*.25-hs.b*.3)*5.); a=clamp(a+.5,0.,1.); if(a<.5) discard; diffuseColor.a=a;
- float cu=textureLod(tStr,vS*.42+sw*2.,3.).r; diffuseColor.rgb*=mix(.30,1.45,vH*vH*.6+vH*.4)*(.65+.7*hs.b)*mix(1.,mix(.45,1.5,smoothstep(.40,.90,cu)),smoothstep(3.,9.,vL)); }`,
+ float len=mix(hs.r,.80,far*.8), cl=textureLod(tStr,vS*.13,2.).r, lm=max(texture2D(tLen,vUh).r,texture2D(tLen,vUh).g), pl=lm*lm*30., dn=smoothstep(.10,.34,lm+(hs.b-.5)*.10), th=smoothstep(.2,1.4,pl); len*=mix(1.,mix(.66,1.14,smoothstep(.45,.85,cl)),smoothstep(5.,12.,vL)*(1.-.7*smoothstep(18.,30.,vL)));
+ float a=min((len*th-vH)*7.,mix((1.-vH*.62)*.86-hs.g,.35,far)*4.); a=min(a,(dn-.35-vH*.25-hs.b*.3)*5.); if(uBr>.5){ float an=atan(vHp.x,vHp.y-1.625)*3.5; float rw=abs(fract(an)-.5); a=max(min(a,2.),(.75-vH)*6.); a=min(a,(.43-rw)*14.); float bz=abs(fract(vHp.z*36.+floor(an)*.3+rw*1.1)-.5); a=min(a,(bz-.03+(1.-vH)*.4)*9.); a=min(a,(lm-.2)*14.); } a=clamp(a+.5,0.,1.); if(a<.5) discard; diffuseColor.a=a;
+ float cu=textureLod(tStr,vS*.42+sw*2.,3.).r; diffuseColor.rgb=mix(diffuseColor.rgb,uH2*(.55+.75*vH),smoothstep(7.,15.,vL)*smoothstep(.10,.55,vH)); diffuseColor.rgb*=mix(.30,1.45,vH*vH*.6+vH*.4)*(.65+.7*hs.b)*mix(1.,mix(.45,1.5,smoothstep(.40,.90,cu)),smoothstep(3.,9.,vL)); }`,
         )
         .replace(
           "#include <lights_physical_fragment>",
           "#include <lights_physical_fragment>\n material.specularColor*=.55*(.2+.8*vH); material.specularF90*=.2; material.roughness=max(material.roughness,.55);",
         );
     };
-    y.customProgramCacheKey = () => "hair5";
+    y.customProgramCacheKey = () => "hair6";
     let v = e1(i, g, y);
     ((v.renderOrder = 1), (i.hairMesh = v));
     if (band) {
       let R = headPart(id, "band", (q, u) => Math.abs(BAND(q.P[u * 3 + 1], q.P[u * 3 + 2])) < 0.021 && Math.abs(q.P[u * 3]) < 0.095, null, !0),
-        w = new Ae({ color: new bt(n).multiplyScalar(0.72), roughness: 0.88, envMapIntensity: 0.45 });
+        w = new Ae({ color: new bt("#f1f0ee").multiplyScalar(0.8), roughness: 0.88, envMapIntensity: 0.45 });
       w.onBeforeCompile = (I) => {
         Object.assign(I.uniforms, fu);
         I.vertexShader = I.vertexShader
@@ -502,7 +482,7 @@ vec3 exprS(){ return e0.xyz*uE[0]+e1.xyz*uE[1]+e2.xyz*uE[2]+e3.xyz*uE[3]+e4.xyz*
       let w = (_ + ph) % 3.7,
         R = (_ * 1.13 + ph) % 9.1,
         b = Math.max(tt(1.15 - Math.abs(w - 0.09) / 0.08), tt(1.15 - Math.abs(R - 0.08) / 0.08));
-      ((cur[0] = Math.max(b, 0.1 + tt(look.value.y, 0, 0.3) * 0.5)), (E[0] = cur[0] * S_[0]));
+      ((cur[0] = Math.max(b, 0.36 + tt(look.value.y, 0, 0.3) * 0.5)), (E[0] = cur[0] * S_[0]));
       // 눈은 가만히 있지 않고 톡톡 옮겨 다닌다
       _ > sac[2] && ((sac[0] = (Math.random() - 0.5) * 0.09), (sac[1] = (Math.random() - 0.5) * 0.05), (sac[2] = _ + 0.4 + Math.random() * 1.6));
       look.value.set(j(look.value.x, tt(gzt.x + sac[0], -0.42, 0.42), 0.35), j(look.value.y, tt(gzt.y + sac[1], -0.26, 0.3), 0.35));

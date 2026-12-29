@@ -1,4 +1,3 @@
-import os
 # 게임용 인체 데이터 굽기 -> assets/people.bin, assets/player.glb, assets/skinN.webp
 from mesh import *
 import people
@@ -7,7 +6,7 @@ from scipy.spatial import cKDTree
 import bpy
 from mathutils.bvhtree import BVHTree
 from mathutils import Vector
-S=os.environ['NC_WORK']+'/'; OUT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','assets','')
+S='/tmp/claude-0/s/888754316002/scratchpad/work/'; OUT='/home/user/Basketball/assets/'
 Sm,T,TU,TF,uvs=pickle.load(open(S+'topo.pkl','rb')); 
 gar={w:pickle.load(open(S+f'sim_{w}.pkl','rb')) for w in ('jersey','shorts')}
 HI=len(T)
@@ -57,7 +56,7 @@ def top4(w):
 J4,W4=top4(wt)
 headv=(np.asarray(Sp@people._m).ravel()>1e-3); hidx=np.nonzero(headv)[0]; print('head verts',len(hidx))
 # ---- 사람마다: 머리 정점, 표정
-ppl=[fit(person(i)) for i in range(9)]
+ppl=[fit(person(i)) for i in range(6)]
 # ================= 2부: 표정, 그늘, 색, 머리카락 길이, 눈썹/속눈썹/눈, 저장
 from paint import toatlas,AW,AH,HAIR
 dq=lambda P:P[hidx]
@@ -101,15 +100,15 @@ def seam(c):   # 그림 이음매에서는 배경색이 섞이므로 이웃 살�
     for _ in range(3): v2=Ad@v; w2=np.asarray(Ad@w).ravel(); fill=bad&(w==0)&(w2>0); v[fill]=v2[fill]/w2[fill,None]; w[fill]=1
     m[bad&(w>0)]=v[bad&(w>0)]; o=c.copy(); q=kind==0; o[q]=m[pi][q]; return o
 cols=[];hl=[];bl=[]
-for i in range(9):
-    c=samp(skin(i),np.stack([u0[:,0],1-u0[:,1]],1),5); c[mouth]=[.05,.012,.010]; c=seam(c); cols.append((np.clip(srgb(c),0,1)*255+.5).astype(np.uint8))
+for i in range(6):
+    c=samp(np.clip(skin(i)*np.load(S+f'gain{i}.npy'),0,1),np.stack([u0[:,0],1-u0[:,1]],1),5); c[mouth]=[.060,.020,.017]; c=seam(c); cols.append((np.clip(srgb(c),0,1)*255+.5).astype(np.uint8))
     z=np.load(S+f'len{i}.npz'); 
     for src,dst in ((z['L'],hl),(z['B'],bl)):
-        im=np.zeros((AH,AW,1),np.float32); im[:,:732,0]=src; v=np.where(isl_h,samp(im,at,3)[:,0],0); m=np.zeros(len(up)); np.maximum.at(m,pi,v); dst.append(np.clip(m*10,0,255).astype(np.uint8))
+        im=np.zeros((AH,AW,1),np.float32); im[:,:732,0]=src; v=np.where(isl_h,samp(im,at,3)[:,0],0); m=np.zeros(len(up)); np.maximum.at(m,pi,v); dst.append(np.clip(m*6,0,255).astype(np.uint8))
 # 붙는 조각들: 속눈썹, 눈썹, 눈
 def prox(nm,ex_=True):
     Vs=[]; 
-    for i in range(9):
+    for i in range(6):
         V,Fq,u,Uq=proxy(nm(i),ppl[i]); Vs.append(V)
     base=[proxy(nm(i),person(i))[0] for i in (0,)][0]; D=[]
     if ex_:
@@ -127,9 +126,9 @@ def prox1(i):   # 눈썹은 사람마다 모양도 그림 좌표도 다르다
     for q,uu in zip(Fq,Uq):
         c=[ix[(a,b)] for a,b in zip(q,uu)]; I+=[c[0],c[1],c[2]]+([c[0],c[2],c[3]] if len(c)==4 else [])
     pv=[a for a,_ in un]; return V[pv],[d[pv] for d in D],np.array([u[b] for _,b in un]),np.array(I)
-lash=prox(lambda i:'eyelashes_eyelashes01'); brow=[prox1(i) for i in range(9)]; 
+lash=prox(lambda i:'eyelashes_eyelashes01'); brow=[prox1(i) for i in range(6)]; 
 eyes=[]
-for i in range(9):
+for i in range(6):
     V=proxy('eyes_high-poly',ppl[i])[0]; L=V[V[:,0]>0]; c=(L.max(0)+L.min(0))/2; r=(L[:,1].max()-L[:,1].min())/2; eyes.append([*c,r]); 
-print('eye',np.round(eyes[0],4),np.round(eyes[7],4))
+print('eye',np.round(eyes[0],4),np.round(eyes[4],4))
 pickle.dump(dict(Bp=Bp,pi=pi,Ih=Ih,Il=Il,J4=J4,W4=W4,hidx=hidx,faces=faces,exv=exv,ao=ao,at=at,kind=kind,cols=cols,hl=hl,bl=bl,lash=lash,brow=brow,eyes=eyes,W=W,BN=BN),open(S+'built.pkl','wb'))
