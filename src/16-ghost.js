@@ -101,22 +101,6 @@ varying vec3 gN,gV;`,
               c.parent.add(h));
           } else c.visible = !1;
         }
-        l.updateMatrixWorld(!0);
-        for (let [c, u] of [
-          [o, 4],
-          [r, 5],
-        ]) {
-          let h = new yt(new yn(0.1, 20, 16), c);
-          (h.scale.set(0.8, 1.18, 0.96),
-            this.b.head.getWorldPosition(h.position),
-            (h.position.y += 0.085),
-            (h.position.z += 0.022),
-            (h.renderOrder = u),
-            (h.frustumCulled = !1),
-            l.add(h),
-            h.updateMatrixWorld(!0),
-            this.b.head.attach(h));
-        }
         (this.g.add(l),
           this.g.scale.setScalar(n),
           (this.ball = new yt(new yn(lt.ballR, 24, 16), r)),

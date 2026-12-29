@@ -132,76 +132,6 @@
     );
   }
   var hp = (i) => ei().setFromEuler(new Vn(i[0], i[1], i[2], "YZX"));
-  function tw(i) {
-    let t = i.geometry;
-    if (t.userData.even) return;
-    t.userData.even = !0;
-    let e = Object.fromEntries(i.skeleton.bones.map((d, p) => [d.name, p])),
-      n = ["pelvis", "spine", "upLegL", "upLegR", "loLegL", "loLegR"].map((d) => e[d]),
-      s = t.attributes.position,
-      r = t.attributes.skinIndex,
-      o = t.attributes.skinWeight,
-      l = t.index,
-      a = new Map(),
-      c = new Int32Array(s.count),
-      u = [],
-      h = n.length;
-    for (let d = 0; d < s.count; d++) {
-      let p = [s.getX(d), s.getY(d), s.getZ(d)].map((m) => Math.round(m * 1e4)).join();
-      if (!a.has(p)) {
-        a.set(p, u.length);
-        let m = new Float64Array(h),
-          x = 0;
-        for (let g = 0; g < 4; g++) {
-          let f = n.indexOf(r.getComponent(d, g)),
-            y = o.getComponent(d, g);
-          f >= 0 && ((m[f] += y), (x += y));
-        }
-        for (let g = 0; g < h; g++) m[g] /= x || 1;
-        u.push({ x: s.getX(d), y: s.getY(d), w: m, n: new Set() });
-      }
-      c[d] = a.get(p);
-    }
-    for (let d = 0; d < l.count; d += 3)
-      for (let p = 0; p < 3; p++) {
-        let m = c[l.getX(d + p)],
-          x = c[l.getX(d + ((p + 1) % 3))];
-        m !== x && (u[m].n.add(x), u[x].n.add(m));
-      }
-    for (let d of u) {
-      let p = Math.max(0, Math.min(1, (d.y - 0.69) / 0.13)),
-        m = 0.002 + 0.075 * p * p * (3 - 2 * p),
-        x = Math.max(0, Math.min(1, (d.x / m + 1) / 2)),
-        g = x * x * (3 - 2 * x),
-        f = d.w[2] + d.w[3],
-        y = d.w[4] + d.w[5];
-      ((d.w[2] = f * g), (d.w[3] = f * (1 - g)), (d.w[4] = y * g), (d.w[5] = y * (1 - g)));
-    }
-    for (let d = 0; d < 14; d++) {
-      let p = u.map((m) => {
-        let x = Float64Array.from(m.w);
-        if (!m.n.size) return x;
-        for (let g = 0; g < h; g++) {
-          let f = 0;
-          for (let y of m.n) f += u[y].w[g];
-          x[g] = x[g] * 0.4 + (f / m.n.size) * 0.6;
-        }
-        return x;
-      });
-      u.forEach((m, x) => {
-        m.w = p[x];
-      });
-    }
-    for (let d = 0; d < s.count; d++) {
-      let p = u[c[d]].w,
-        m = [...p.keys()].sort((g, f) => p[f] - p[g]).slice(0, 4),
-        x = m.reduce((g, f) => g + p[f], 0);
-      m.forEach((g, f) => {
-        (r.setComponent(d, f, n[g]), o.setComponent(d, f, p[g] / x));
-      });
-    }
-    r.needsUpdate = o.needsUpdate = !0;
-  }
   var cu = class {
     constructor(t, e) {
       ((this.root = au(t)),
@@ -214,7 +144,6 @@
             let o = r.material.name;
             ((this.meshes[o] = r),
               (r.userData.kind = o),
-              o === "shorts" && tw(r),
               e[o] && (r.material = e[o]),
               (r.castShadow = !0),
               (r.receiveShadow = !0),
@@ -362,9 +291,18 @@
             .multiply(this.rb["ha" + m])
             .multiply(n["hand" + m].q),
         );
+        // 손목이 돌면 아래팔 살도 절반쯤 따라 돈다
+        let nu = vs(k.dir, U, ei())
+            .multiply(this.rb["ha" + m])
+            .multiply(n["hand" + m].q),
+          dq = this.w["hand" + m].clone().multiply(nu.invert()),
+          ta = 2 * Math.atan2(dq.x * k.dir.x + dq.y * k.dir.y + dq.z * k.dir.z, dq.w);
+        ta = Math.atan2(Math.sin(ta), Math.cos(ta));
+        this.setWorld("tw" + m, ei().setFromAxisAngle(k.dir, ta * 0.55).multiply(this.w["loArm" + m]));
         let H = j(t["g" + m][0], v ? (v.curl ?? 0.28) : 0, b),
-          L = P.clone().multiply(ei().setFromAxisAngle(ze(1, 0, 0), H));
-        (this.setWorld("fing" + m, L.multiply(this.rb["ha" + m]).multiply(n["fing" + m].q)), this.hand[m].copy(k.end));
+          fq = this.rb["ha" + m].clone().multiply(n["fing" + m].q),
+          curl = (ang) => P.clone().multiply(ei().setFromAxisAngle(ze(1, 0, 0), ang)).multiply(fq);
+        (this.setWorld("fing" + m, curl(H)), this.setWorld("fin2" + m, curl(H * 1.9 + 0.1)), this.hand[m].copy(k.end));
         let z = r.clone().add(h("pelvisupLeg" + m, o)),
           O = ze(...t["f" + m]),
           q = t["kp" + m],

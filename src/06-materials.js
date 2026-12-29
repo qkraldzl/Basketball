@@ -82,118 +82,133 @@ varying vec3 vR,vRN;` + a,
             r.restore());
         };
       h
-        ? (p(t, 1.335, Math.min(62, 335 / t.length), 1), p(i, 1.15, 300, 1))
-        : (p(t, 1.245, Math.min(74, 330 / t.length), 1), p(i, 1.1, 190, 1));
+        ? (p(t, 1.4, Math.min(62, 335 / t.length), 1), p(i, 1.225, 285, 1))
+        : (p(t, 1.335, Math.min(78, 350 / t.length), 1), p(i, 1.205, 178, 1));
     }
     let u = new Bs(n);
     return ((u.colorSpace = Qe), (u.flipY = !1), (u.anisotropy = 8), u);
   }
   function l1(i) {
     let t = (l) => new bt(l),
-      e = { uSway: { value: new D() }, uT: { value: 0 }, uWet: { value: 0.4 }, ...faceUni(i.folk) },
+      e = { uSway: { value: new D() }, uT: { value: 0 }, uWet: { value: 0.4 }, ...faceUni() },
       n = lw(i.num, i.name, i),
       s = {};
     s.skin = po(
       Yg(
         new Je({
-          color: i.skin,
+          color: "#fff",
           roughness: 0.5,
-          sheen: 0.1,
+          sheen: 0.06,
           sheenRoughness: 0.5,
           sheenColor: t("#e8b8a0"),
-          specularIntensity: 0.8,
+          specularIntensity: 0.85,
           envMapIntensity: 0.8,
         }),
       ),
       {
-        uni: {
-          ...e,
-          uSl: { value: t(i.trim) },
-          uKit: { value: t(i.base) },
-          uFace: { value: i.face },
-          uHair: { value: t(i.folk.hair) },
-          uBeard: { value: i.folk.beard },
-          uBk: { value: new D(...i.folk.hairK) },
-        },
-        vp: FM,
-        vn3: "objectNormal=fn3(position,objectNormal);",
-        sway: " transformed=fm(transformed);",
-        pars: "uniform vec3 uSl,uKit; uniform float uWet; float slv=0.,sfd=0.;" + xu.pars,
-        col:
-          `if(vR.y>.60&&vR.y<1.18&&abs(vR.x)<(vR.y<.90?.30:.17)) discard; {float hs=length((vec2(abs(vR.x),vR.y)-vec2(.235,1.375))/vec2(.112,.150)),ns=length((vR-vec3(0.,1.515,.028))/vec3(.094,.120,.13)); if(vR.y>1.2&&vR.y<1.53&&min(hs,ns)>1.62&&abs(vR.x)<.2) discard;} diffuseColor.rgb=mix(vec3(dot(diffuseColor.rgb,vec3(.3,.59,.11))),diffuseColor.rgb,.84)*.80;
- float side=${i.sleeve === "L" ? "1." : "-1."}*vR.x; slv=${i.sleeve ? "smoothstep(.275,.278,side)*(1.-smoothstep(.580,.584,side))*step(.95,vR.y)" : "0."};
- float mot=vn(vR*vec3(14.,14.,14.))*.6+vn(vR*42.)*.4; diffuseColor.rgb*=.86+.26*mot; float joint=smoothstep(.09,.0,length((vR-vec3(sign(vR.x)*.105,.505,.02))*vec3(1.,.8,1.)))+smoothstep(.06,.0,abs(abs(vR.x)-.405))*step(1.,vR.y); diffuseColor.rgb*=mix(vec3(1.),vec3(.82,.70,.66),clamp(joint,0.,1.)*.5);
- sfd=1.-smoothstep(.5,1.8,length(fwidth(vR))*2600.); vec3 kit=uSl*(.82+.18*sin(vR.x*2600.)*sfd); kit=mix(kit,uKit,step(.566,side)); diffuseColor.rgb=mix(diffuseColor.rgb,kit*.75,slv);` +
-          xu.col,
-        rough: "float swt=vn(vR*vec3(60.,46.,60.)); roughnessFactor=mix(mix(.56,.27,uWet*smoothstep(.35,.75,swt)),.72,slv);" + xu.rough,
-        nor: "normal=bumpN(normal,(vn(vR*210.)*.00016+vn(vR*620.)*.00006+smoothstep(.62,.80,vn(vR*150.))*.00022*uWet)*(1.-slv)+sin(vR.y*1500.+vR.x*1500.)*.00007*slv*sfd);",
+        uni: { ...e, uSl: { value: t(i.trim) }, uKit: { value: t(i.base) }, uFace: { value: i.face } },
+        vp: "\nattribute vec4 aC,aK; varying vec4 vC; varying vec3 vK; varying vec2 vUa;\n" + EXV,
+        sway: " vC=aC; vK=aK.xyz; vUa=uv; transformed+=exprS();",
+        pars: "\nuniform vec3 uSl,uKit; uniform float uWet; uniform sampler2D uFace; varying vec4 vC; varying vec3 vK; varying vec2 vUa; float slv=0.,sfd=0.,hr=0.,det=0.,lip=0.,oil=0.;",
+        // 얼굴과 손은 그림, 팔다리는 정점 색. 그림의 잔무늬를 모공과 주름의 높이로도 쓴다
+        col: `{ vec3 vc=pow(vC.rgb,vec3(2.2)); float at=smoothstep(.35,.65,vK.x); hr=clamp(vK.y*4.25,0.,1.);
+ vec3 fx=texture2D(uFace,vUa).rgb, fb=textureLod(uFace,vUa,3.2).rgb; const vec3 lw=vec3(.3,.59,.11); float l0=dot(fx,lw),l3=dot(fb,lw);
+ det=clamp((l0-l3)/(l3+.012),-1.,1.)*at*(1.-smoothstep(.15,.6,hr)); lip=at*smoothstep(1.10,1.55,fb.r/max(.004,fb.g)-.35)*smoothstep(.024,.018,abs(vR.x))*smoothstep(.013,.009,abs(vR.y-1.579))*step(.09,vR.z);
+ diffuseColor.rgb=mix(vc,fx,at); float al=dot(diffuseColor.rgb,lw); diffuseColor.rgb*=mix(.88,.66,smoothstep(.10,.42,al)); }
+ float side=${i.sleeve === "L" ? "1." : "-1."}*vR.x; slv=${i.sleeve ? "smoothstep(.317,.320,side)*(1.-smoothstep(.612,.616,side))*step(.95,vR.y)" : "0."};
+ float bd=1.-smoothstep(.35,.65,vK.x); float mot=vn(vR*vec3(14.,14.,14.))*.6+vn(vR*46.)*.4; diffuseColor.rgb*=mix(1.,.90+.20*mot,bd); diffuseColor.r*=1.+.05*bd*(vn(vR*22.+7.)-.5);
+ oil=at_oil(vR); sfd=1.-smoothstep(.5,1.8,length(fwidth(vR))*2600.); vec3 kit=uSl*(.82+.18*sin(vR.x*2600.)*sfd); kit=mix(kit,uKit,step(.598,side)); diffuseColor.rgb=mix(diffuseColor.rgb,kit*.55,slv);`,
+        rough:
+          "float swt=vn(vR*vec3(60.,46.,60.)); float bw=smoothstep(.30,.72,vn(vR*vec3(9.,7.,9.)+3.)); roughnessFactor=mix(.60,.34,clamp(uWet*(.35+.65*bw)*(.6+.4*swt)+oil*.45,0.,1.)); roughnessFactor=mix(roughnessFactor,.46,lip); roughnessFactor=mix(roughnessFactor,.85,smoothstep(.1,.6,hr)); roughnessFactor=mix(roughnessFactor,.72,slv); roughnessFactor=clamp(roughnessFactor-det*.12,.2,1.);",
+        nor: "normal=bumpN(normal,det*.00042+(vn(vR*230.)*.00013+vn(vR*640.)*.00005+smoothstep(.66,.84,vn(vR*165.))*.00020*uWet*(1.-smoothstep(.1,.4,hr)))*(1.-slv)+sin(vR.y*1500.+vR.x*1500.)*.00007*slv*sfd);",
       },
     );
-    let r = (l, a, c) =>
-        ` {float k=smoothstep(${a},${l},position.y)*smoothstep(.03,.12,length(position.xz-vec2(${l === ".51" ? "sign(position.x)*.11" : "0."},0.))); transformed+=(uSway+vec3(sin(uT*9.+position.y*22.+position.x*14.),0.,cos(uT*8.+position.y*19.))*.10*length(uSway.xz))*k*${c};}`,
+    // 이마, 콧등, 광대, 어깨처럼 기름과 땀이 도는 자리 + 구석의 그늘
+    {
+      let q = s.skin.onBeforeCompile;
+      s.skin.onBeforeCompile = (u, h) => {
+        q.call(s.skin, u, h);
+        u.fragmentShader = u.fragmentShader
+          .replace(
+            "#include <clipping_planes_pars_fragment>",
+            `#include <clipping_planes_pars_fragment>
+float at_oil(vec3 p){ float a=smoothstep(.030,.004,length((p-vec3(0.,1.622,.115))*vec3(1.6,.8,1.))), b=smoothstep(.055,.01,length((p-vec3(0.,1.695,.095))*vec3(.9,1.2,.8))), c=smoothstep(.030,.006,length(vec3(abs(p.x)-.045,p.y-1.622,p.z-.080))); return max(max(a,b*.8),c*.7); }`,
+          )
+          .replace(
+            "#include <aomap_fragment>",
+            "float ao5=vC.a; vec3 aoc=pow(vec3(ao5),vec3(.72,1.05,1.12)); reflectedLight.indirectDiffuse*=aoc; reflectedLight.directDiffuse*=mix(vec3(1.),aoc,.55); float so=smoothstep(.15,.85,ao5); reflectedLight.indirectSpecular*=so; reflectedLight.directSpecular*=mix(.35,1.,so);",
+          );
+      };
+    }
+    let sway = (k, c) =>
+        ` {float k=${k}; transformed+=(uSway+vec3(sin(uT*9.+position.y*22.+position.x*14.),0.,cos(uT*8.+position.y*19.))*.10*length(uSway.xz))*k*${c};}`,
       o =
-        "float wf=1.-smoothstep(.5,1.8,length(fwidth(vR))*2400.); float weave=sin(vR.x*2400.)*sin(vR.y*2400.)*wf; float fd=vn(vec3(normalize(vR.xz+1e-4)*2.4,vR.y*7.).xzy)*.5+vn(vec3(vR.x*26.,vR.y*9.,vR.z*26.))*.5;";
-    return (
-      (s.jersey = po(
+        "float wf=1.-smoothstep(.5,1.8,length(fwidth(vR))*2400.); float weave=sin(vR.x*2400.)*sin(vR.y*2400.)*wf; float fd=vn(vec3(normalize(vR.xz+1e-4)*2.4,vR.y*7.).xzy)*.5+vn(vec3(vR.x*26.,vR.y*9.,vR.z*26.))*.5;",
+      cloth = () =>
         new Je({
           color: "#fff",
           roughness: 0.72,
           side: Ge,
-          sheen: 0.16,
-          sheenRoughness: 0.55,
+          sheen: 0.2,
+          sheenRoughness: 0.5,
           sheenColor: t(i.base).lerp(t("#fff"), 0.25),
           specularIntensity: 0.45,
           envMapIntensity: 0.55,
-        }),
-        {
-          uni: { ...e, uA: { value: t(i.base) }, uB: { value: t(i.trim) }, uTex: { value: n } },
-          pars: "uniform vec3 uA,uB; uniform sampler2D uTex;",
-          sway:
-            r(".80", "1.02", ".55") +
-            " transformed+=normal*(.004+.004*smoothstep(1.33,1.43,position.y)+.022*(1.-smoothstep(.81,.93,position.y)));",
-          col: `float ax=abs(vR.x); float hole=length((vec2(ax,min(vR.y,1.425))-vec2(.235,1.375))/vec2(.112,.150)); float nk=length((vR-vec3(0.,1.515,.028))/vec3(.094,.120,.13)); float cut=min(hole,nk); if(cut<1.||vR.y<.797) discard; ${o}
- float trim=max(1.-smoothstep(1.10,1.115,cut),1.-smoothstep(.812,.815,vR.y)); float pan=(1.-smoothstep(.030,.033,abs(vR.z+.006)-.10*(vR.y-1.05)*(vR.y-1.05)))*step(.10,ax)*step(vR.y,1.24); vec3 c=mix(uA,uB,max(trim,pan*.92)); float pin=step(.5,fract(ax*60.))*pan; c=mix(c,uA,pin*.35);
- vec2 tu=vec2((vR.x+.42)/.84,vR.y/1.85); if(vRN.z<0.) tu.x=.5+(1.-tu.x)*.5; else tu.x*=.5; vec4 k=texture2D(uTex,vec2(tu.x,1.-tu.y)); c=mix(c,k.rgb,k.a*(1.-trim)); diffuseColor.rgb=c*(.90+.10*weave)*(.84+.28*fd);`,
-          nor: "normal=bumpN(normal,fd*.0042+weave*.00012);",
-        },
-      )),
-      (s.shorts = po(
-        new Je({
-          color: "#fff",
-          roughness: 0.7,
-          side: Ge,
-          sheen: 0.16,
-          sheenRoughness: 0.55,
-          sheenColor: t(i.base).lerp(t("#fff"), 0.25),
-          specularIntensity: 0.45,
-          envMapIntensity: 0.55,
-        }),
-        {
-          uni: { ...e, uA: { value: t(i.base) }, uB: { value: t(i.trim) } },
-          pars: "uniform vec3 uA,uB;",
-          sway: r(".51", ".84", "1.") + " transformed-=normal*.018*smoothstep(.735,.805,position.y);",
-          col: `if(vR.y>.865||vR.y<.522) discard; ${o} float hem=1.-smoothstep(.548,.551,vR.y); float sd=(1.-smoothstep(.034,.037,abs(vR.z+.004)-.10*max(0.,.70-vR.y)))*step(.14,abs(vR.x)); vec3 c=mix(uA,uB,max(hem,sd)); c=mix(c,uA,step(.555,vR.y)*(1.-smoothstep(.562,.564,vR.y))*sd); diffuseColor.rgb=c*(.90+.10*weave)*(.82+.30*fd);`,
-          nor: "normal=bumpN(normal,fd*.0060+weave*.00012);",
-        },
-      )),
-      (s.socks = po(new Ae({ color: "#d8dade", roughness: 0.85, envMapIntensity: 0.5 }), {
+        });
+    // 옷은 천 시뮬레이션으로 몸에 걸친 모양이다. 무늬와 재단은 _rest(펼친 옷본의 좌표)로 그린다
+    return (
+      (s.jersey = po(cloth(), {
+        uni: { ...e, uA: { value: t(i.base) }, uB: { value: t(i.trim) }, uTex: { value: n } },
+        vp: "\nattribute vec3 _rest;",
+        pars: "\nuniform vec3 uA,uB; uniform sampler2D uTex;",
+        sway: " vR=_rest;" + sway("smoothstep(1.00,1.10,position.y)*(1.-smoothstep(1.16,1.36,position.y))", ".22"),
+        col: `float ax=abs(vR.x); float hole=length((vec2(ax,min(vR.y,1.455))-vec2(.264,1.408))/vec2(.099,.128)); float nk=length((vR-vec3(0.,1.545,.028))/vec3(.100,.125,.13)); float cut=min(hole,nk); if(cut<1.) discard; ${o}
+ float trim=1.-smoothstep(1.105,1.118,cut); float rib=1.-smoothstep(.0,.012,abs(cut-1.055)); float pan=(1.-smoothstep(.026,.029,abs(vR.z+.006)-.10*(vR.y-1.12)*(vR.y-1.12)))*step(.10,ax)*step(vR.y,1.285); vec3 c=mix(uA,uB,max(trim,pan*.92)); float pin=step(.5,fract(ax*60.))*pan; c=mix(c,uA,pin*.35); c=mix(c,uA,rib*.8*step(nk,1.12));
+ vec2 tu=vec2((vR.x+.42)/.84,vR.y/1.85); if(vRN.z<0.) tu.x=.5+(1.-tu.x)*.5; else tu.x*=.5; vec4 k=texture2D(uTex,vec2(tu.x,1.-tu.y)); k.a*=(1.-trim)*(1.-pan); c=mix(c,k.rgb,k.a);
+ // 구멍 뚫린 경기복 원단: 가까이서만 보이는 작은 구멍
+ vec2 ms=vR.xy*vec2(430.,430.); ms.x+=.5*mod(floor(ms.y),2.); vec2 mq=fract(ms)-.5; float mf=1.-smoothstep(.25,.9,max(fwidth(vR.x),fwidth(vR.y))*430.); float eye=smoothstep(.30,.18,length(mq))*mf*(1.-trim)*(1.-k.a*.9)*step(.35,abs(vRN.z)); diffuseColor.rgb=c*(.92+.08*weave)*(.90+.16*fd)*(1.-.42*eye);`,
+        nor: "normal=bumpN(normal,fd*.0018+weave*.00010-eye*.0004+k.a*.0006+trim*.0008);",
+        rough: "roughnessFactor=mix(roughnessFactor,.46,k.a);",
+      })),
+      (s.shorts = po(cloth(), {
+        uni: { ...e, uA: { value: t(i.base) }, uB: { value: t(i.trim) } },
+        vp: "\nattribute vec3 _rest;",
+        pars: "\nuniform vec3 uA,uB;",
+        sway:
+          " vR=_rest;" +
+          sway("smoothstep(.86,.585,_rest.y)*smoothstep(.03,.12,length(position.xz-vec2(sign(position.x)*.11,0.)))", ".95"),
+        col: `${o} float ax=abs(vR.x); float hem=1.-smoothstep(.606,.608,vR.y); float wb=smoothstep(.988,.990,vR.y); float sd=(1.-smoothstep(.030,.033,abs(vR.z+.004)-.16*max(0.,.80-vR.y)))*step(.13,ax)*(1.-wb); vec3 c=mix(uA,uB,max(hem,sd)); c=mix(c,uA,step(.614,vR.y)*(1.-smoothstep(.620,.622,vR.y))*sd); c=mix(c,uB,wb*(1.-smoothstep(.004,.006,abs(vR.y-1.010)))); float el=sin(atan(vR.x,vR.z)*150.)*wb*(1.-smoothstep(.4,1.5,length(fwidth(vR))*700.));
+ float cord=(1.-smoothstep(.0022,.0034,abs(ax-.012-.06*(.99-vR.y))))*step(.925,vR.y)*step(vR.y,.992)*step(0.,vR.z); c=mix(c,vec3(.82),cord); diffuseColor.rgb=c*(.92+.08*weave)*(.88+.20*fd)*(1.+.14*el);`,
+        nor: "normal=bumpN(normal,fd*.0024+weave*.00010+el*.0005+cord*.0016+hem*.0006);",
+      })),
+      (s.socks = po(new Ae({ color: "#cfd1d6", roughness: 0.92, envMapIntensity: 0.4 }), {
         uni: { ...e, uB: { value: t(i.trim) } },
-        pars: "uniform vec3 uB;",
-        col: "float rib=sin(atan(vR.x-sign(vR.x)*.108,vR.z)*60.); diffuseColor.rgb*=.9+.1*rib; diffuseColor.rgb=mix(diffuseColor.rgb,uB,step(.215,vR.y)*step(vR.y,.228));",
-        nor: "normal=bumpN(normal,rib*.0006);",
+        pars: "\nuniform vec3 uB;",
+        col: "if(vR.y>.292) discard; float an=atan(vR.x-sign(vR.x)*.108,vR.z+.012); float rf=1.-smoothstep(.5,1.6,length(fwidth(vR))*900.); float rib=sin(an*46.)*rf; float cuff=smoothstep(.262,.264,vR.y); diffuseColor.rgb*=(.93+.07*rib)*mix(1.,.93,cuff); diffuseColor.rgb=mix(diffuseColor.rgb,uB*.8,step(.268,vR.y)*step(vR.y,.276));",
+        nor: "normal=bumpN(normal,rib*.00035+vn(vR*vec3(700.,300.,700.))*.00012*rf);",
       })),
-      (s.shoes = po(new Je({ color: i.shoe, roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.3, envMapIntensity: 1 }), {
+      // 농구화: 직접 그린 디자인. 좌표는 발 하나를 기준으로 한 값(x = 바깥쪽)이다
+      (s.shoes = po(new Je({ color: i.shoe, roughness: 0.55, clearcoat: 0.25, clearcoatRoughness: 0.35, envMapIntensity: 0.8 }), {
         uni: { ...e, uB: { value: t(i.trim) }, uG: { value: t(i.glow) } },
-        pars: "uniform vec3 uB,uG; float lace=0.,mark=0.;",
-        col: "float fx=abs(vR.x)-.115; lace=step(abs(fx+.004),.022)*step(.02,vR.z)*step(vR.z,.125)*step(.055,vR.y)*step(.45,fract(vR.z*52.+vR.y*20.)); float sw1=vR.y-.055-.9*(vR.z+.02)*(vR.z+.02)*6.; mark=smoothstep(.006,.004,abs(sw1))*step(-.05,vR.z)*step(vR.z,.07)*step(.028,abs(fx)); float toe=smoothstep(.132,.134,vR.z+fx*fx*8.); vec3 c=mix(diffuseColor.rgb,uB,toe*.8+smoothstep(-.050,-.054,vR.z)*.9); c=mix(c,vec3(.9),lace); diffuseColor.rgb=mix(c,uG,mark);",
-        nor: "normal=bumpN(normal,lace*.0012+toe*.0010+vn(vR*400.)*.0002);",
-        emi: "totalEmissiveRadiance+=uG*mark*1.2;",
-      })),
-      (s.soles = po(new Ae({ color: "#e9ebf0", roughness: 0.5, envMapIntensity: 0.8 }), {
-        uni: { ...e, uG: { value: t(i.glow) } },
-        pars: "uniform vec3 uG; float gl=0.;",
-        col: "gl=step(.0165,vR.y)*step(vR.y,.0225);",
-        emi: "totalEmissiveRadiance+=uG*gl*2.6;",
+        vp: "\nattribute vec3 _rest;",
+        sway: " vR=_rest;",
+        pars: "\nuniform vec3 uB,uG; float mark=0.,sh=0.,shR=0.; float seg(vec2 p,vec2 a,vec2 b){vec2 d=b-a; float k=clamp(dot(p-a,d)/dot(d,d),0.,1.); return length(p-a-d*k);}",
+        col: `{ float x=vR.x,y=vR.y,z=vR.z,ax=abs(x); float px=length(fwidth(vR)); float f1=1.-smoothstep(.5,1.6,px*900.); vec3 base=diffuseColor.rgb, tr=uB*.75;
+ float ms=.027+.010*smoothstep(-.01,-.075,z)+.005*smoothstep(.13,.19,z)+.002*sin(z*60.); float mid=1.-smoothstep(ms-.0008,ms+.0008,y), outs=1.-smoothstep(.0062,.0074,y);
+ float up=smoothstep(.25,.55,vRN.y); float knit=sin(z*1500.+sin(y*900.))*sin((y+ax)*1500.)*f1;
+ // 발등: 혀, 끈구멍 덧댐, 엇갈린 끈
+ float zin=smoothstep(.026,.032,z)*(1.-smoothstep(.122,.128,z)), lw=mix(.017,.023,smoothstep(.12,.04,z)); float tong=zin*(1.-smoothstep(lw,lw+.0012,ax))*(1.-mid); float stay=zin*smoothstep(lw,lw+.0012,ax)*(1.-smoothstep(lw+.0085,lw+.0098,ax))*(1.-mid);
+ float l1=abs(fract((z+x*.55)*58.)-.5), l2=abs(fract((z-x*.55)*58.)-.5); float lace=max(smoothstep(.27,.21,l1),smoothstep(.27,.21,l2))*zin*(1.-smoothstep(lw+.004,lw+.005,ax))*(1.-mid);
+ float hole=(1.-smoothstep(.0016,.0022,length(vec2(ax-lw-.0055,(fract(z*58.)-.5)/58.))))*stay;
+ float toe=smoothstep(.146,.149,z+ax*ax*14.-(y-.03)*.25)*(1.-mid), heel=(1.-smoothstep(-.047,-.044,z-(y-.05)*.35))*(1.-mid), collar=smoothstep(.104,.107,y+z*.35)*(1.-mid);
+ // 옆면: 번개 무늬(자체 디자인)
+ vec2 q=vec2(z,y); float bo=min(min(seg(q,vec2(-.020,.044),vec2(.030,.071)),seg(q,vec2(.030,.071),vec2(.018,.050))),seg(q,vec2(.018,.050),vec2(.072,.084))); mark=(1.-smoothstep(.0030,.0038,bo-.0016*smoothstep(-.02,.03,z)))*(1.-mid)*(1.-stay)*(1.-tong)*step(.02,ax);
+ vec3 c=base*(.90+.10*knit)*(.86+.14*vn(vR*60.)); c=mix(c,base*.62,tong); c=mix(c,mix(base,tr,.35)*.92,stay); c=mix(c,mix(base,tr,.8),max(toe*.85,heel)); c=mix(c,tr*.7,collar); c=mix(c,vec3(.02),hole); c=mix(c,vec3(.80,.81,.83),lace*(.75+.25*knit)); c=mix(c,uG*.9,mark);
+ float gro=smoothstep(.0014,.0004,abs(y-ms*.62))*mid*(1.-outs); vec3 mc=mix(vec3(.80,.81,.82),tr,smoothstep(-.03,-.05,z)*step(ms*.62,y)*.9); mc*=.95+.05*sin(z*700.)*f1*step(y,ms*.6); c=mix(c,mc*(1.-.45*gro),mid); c=mix(c,tr*.55,outs); c*=mix(.45,1.,smoothstep(.0,.010,y))*mix(1.,.5,smoothstep(.0016,.0,abs(y-ms-.0006)));
+ diffuseColor.rgb=c; sh=lace*.0016+stay*.0008+toe*.0006+heel*.0008+mark*.0009+collar*.0006+mid*.0016-hole*.001-gro*.0012+knit*.00016*(1.-mid)*(1.-toe)*(1.-heel); shR=max(max(toe,heel),mark)*.22-tong*.1-lace*.25-mid*.05; }`,
+        rough: "roughnessFactor=clamp(roughnessFactor-shR,.2,.95);",
+        nor: "normal=bumpN(normal,sh);",
+        emi: "totalEmissiveRadiance+=uG*mark*.35;",
       })),
       (s.uni = e),
       s

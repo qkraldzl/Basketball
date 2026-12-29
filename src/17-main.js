@@ -177,6 +177,9 @@
       Z.loading(0.45, "선수를 부르는 중"),
       await Xp(),
       (e0 = (await new Yh().parseAsync(Mg.slice().buffer, "")).scene),
+      loadPeople(),
+      addSkin(e0),
+      await Promise.all([EYEPIC, SKINS[0]].map((q) => pic(q).ready)),
       Z.begin(),
       Z.loading(0.75, "공에 바람 넣는 중"),
       await Xp(),
@@ -343,10 +346,11 @@
     }
     i[0] === "d" && (i === "dx" ? (Ur = Ur.slice(0, -1)) : Ur.length < 6 && (Ur += i[1]), Ur.length === 6 && $a(2, Ur));
   }
+  var Pe0 = new D();
   function Kw(i, t, e = "7") {
     let n = { ...wo[i], num: e },
       s = r1(i, e),
-      r = l1({ ...n, name: n.back, skin: s.skin, folk: s, face: o1(s) }),
+      r = l1({ ...n, name: n.back, face: o1(s) }),
       o = new uu(e0, r, t);
     return (
       (o.mats = r),
@@ -1459,7 +1463,7 @@
                 Math.hypot(ot.players[x].vx, ot.players[x].vz) < 0.6
               ? { n: ot.players[x].stats.made % 4, t: hn - Ue.st + 0.15 }
               : "";
-      (m.update(r, r.players[x], n, g), m.mats.uni.uSway.value.copy(m.sway), (m.mats.uni.uT.value = hn), m.rig.blink?.(hn));
+      (m.update(r, r.players[x], n, g), m.mats.uni.uSway.value.copy(m.sway), (m.mats.uni.uT.value = hn), m.rig.gaze?.(r.players[x].act?.n === "fall" ? Pe0 : Pe0.copy(pn.position)), m.rig.blink?.(hn));
       let mood = r.players[x].act;
       m.rig.express?.(window.__mood || (g && g !== "dribble" ? [1, 0.1, 0] : mood ? [0, 0.5, mood.cat === "shot" ? 0.35 : 0.9] : [0.12, x === ot.off ? 0.15 : 0.45, 0]), 0.016);
     }),

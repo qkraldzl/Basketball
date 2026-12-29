@@ -60,6 +60,10 @@
         e.geometry.instanceCount = t ? r >> 1 : r;
         return;
       }
+      if (e.userData.lite) {
+        e.geometry = t ? e.userData.lite : e.userData.full;
+        return;
+      }
       let n = (e.userData.full ||= e.geometry);
       if (!t) {
         e.geometry = n;
