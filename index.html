@@ -29470,7 +29470,7 @@ void main() {
     if (
       (t.host && !t.solo
         ? (i.text(t.code.replace(/(...)(...)/, "$1 $2"), o, 186 * n, 84, { al: "center", w: 900, c: _e, plain: 1 }),
-          i.text(Ta === "free" ? "링크만 누르면 바로 들어와요. 가입도 계정도 필요 없어요" : Ta === "claude" ? "이 링크를 나와 친구가 둘 다 열면 만나요. 계정은 필요 없어요" : "친구에게 링크를 보내면 바로 들어올 수 있어요", o, 252 * n, 23, { al: "center", w: 700, c: "#d5dbea" }),
+          i.text(Ta === "free" ? "링크만 누르면 바로 들어와요. 가입도 계정도 필요 없어요" : "친구에게 링크를 보내면 바로 들어올 수 있어요", o, 252 * n, 23, { al: "center", w: 700, c: "#d5dbea" }),
           t.link
             ? Ts(i, "copy", e.copied ? "됐어요!" : Ta === "free" && e.touch ? "친구에게 보내기" : "링크 복사", o - 170 * n, 284 * n, 340 * n, 78 * n, e.copied ? "#1f9d5a" : Vt, 30)
             : i.text("친구 화면에서 이 번호를 넣으면 들어와요", o, 320 * n, 21, { al: "center", w: 600, c: "#aeb6cc" }))
@@ -29508,9 +29508,7 @@ void main() {
       (i.text("대", o, c + 49 * n, 28, { al: "center", w: 900, c: Nt }),
         u && t.seats[0]
           ? i.text("곧 시작해요!", o, c + 146 * n, 34, { al: "center", w: 900, c: te, a: 0.6 + 0.4 * Math.sin(e.t * 7) })
-          : t.host &&
-            Ta === "claude" &&
-            i.text("보낸 뒤 나도 그 링크를 사파리나 크롬에서 열어 주세요", o, c + 146 * n, 21, { al: "center", w: 700, c: "#ffd9a0" }));
+          : t.net && t.net.pipes && i.text(t.net.pipes.some((q) => q[1]) ? "인터넷에 연결됐어요. 친구를 기다리는 중" : "인터넷에 연결하는 중", o, c + 146 * n, 21, { al: "center", w: 700, c: t.net.pipes.some((q) => q[1]) ? "#8df0b8" : "#ffd9a0" }));
       if (t.host && !u)
         Object.entries(zl).forEach(([h, d], p) => {
           let m = h === t.court;
@@ -35863,7 +35861,7 @@ void main(){ float age=vI.x,k=vI.z; vec2 q=vQ; vec3 w=vW*vec3(11.,7.,11.)+vec3(v
     if (Ta === "free") return (/^https?:$/.test(location.protocol) ? location.origin + location.pathname.replace(/index\.html$/, "") : FREE_URL) + "#" + i;
     return Ta === "ws"
       ? (/^(localhost|127\.|\[::1\])/.test(location.hostname) && Iu.lan && Iu.lan[0] ? Iu.lan[0] : location.origin) + "/#" + i
-      : FREE_URL + "#m" + i;
+      : FREE_URL + "#" + i;
   }
   async function ex(i, t) {
     let e = await Fp();
@@ -36004,9 +36002,9 @@ void main(){ float age=vI.x,k=vI.z; vec2 q=vQ; vec3 w=vW*vec3(11.,7.,11.)+vec3(v
       constructor({ n: t, code: e = "", kit: n = 0, kits: s = 1, court: c = "hangang", meet: mt = !1, host: ho = !1 }) {
         if (
           ((this.n = t),
-          (this.meet = mt),
+          (this.meet = mt && t === 2),
           (this.flip = ""),
-          (this.wt = 3500 + Math.random() * 3500),
+          (this.wt = 6e3 + Math.random() * 4e3),
           (this.host = !e || ho),
           (this.code = e || Ea()),
           (this.kit = n),
@@ -36041,7 +36039,7 @@ void main(){ float age=vI.x,k=vI.z; vec2 q=vQ; vec3 w=vW*vec3(11.,7.,11.)+vec3(v
       async open() {
         let t = await Fp();
         if (this.state === "dead") return;
-        if (t === "none") {
+        if (t === "none" || t === "claude") {
           if (this.host && this.n === 6) {
             ((this.solo = !0), (this.state = "wait"));
             return;
@@ -36056,10 +36054,10 @@ void main(){ float age=vI.x,k=vI.z; vec2 q=vQ; vec3 w=vW*vec3(11.,7.,11.)+vec3(v
             return;
           }
           ((this.net = e),
-            (this.link = tx(this.code)),
+            (this.link = tx((this.meet ? "m" : "") + this.code)),
             (this.state = "wait"),
             (this.t0 = yo()),
-            e.put(this.host ? { nc: 1, u: this.uid, h: 1, b: 0 } : { nc: 1, u: this.uid, h: 0, k: this.kit, w: -1, r: 0, b: 0 }),
+            e.put(this.host ? { nc: 1, u: this.uid, h: 1, b: 0, mt: this.meet ? 1 : 0 } : { nc: 1, u: this.uid, h: 0, k: this.kit, w: -1, r: 0, b: 0 }),
             this.host && this.show());
         }
       }
@@ -36205,7 +36203,7 @@ void main(){ float age=vI.x,k=vI.z; vec2 q=vQ; vec3 w=vW*vec3(11.,7.,11.)+vec3(v
         if (this.meet && this.host && Ta === "free") {
           if (!this.ear && !this.guests.size && !this.match) {
             let o = { host: !1, fail() {}, peers: (l) => {
-              this.host && !this.guests.size && !this.match && l.some(({ f: a }) => a && a.nc === 1 && a.h === 1 && typeof a.u == "string" && a.u < this.uid) && (this.flip = "guest");
+              this.host && !this.guests.size && !this.match && l.some(({ f: a }) => a && a.nc === 1 && a.h === 1 && typeof a.u == "string" && a.u !== this.uid && (!a.mt || a.u < this.uid)) && (this.flip = "guest");
             } };
             ((this.ear = 1), Promise.resolve(freeRoom(this.code, o)).then((l) => { this.state === "dead" || this.guests.size ? l && l.close() : (this.ear = l || 1); }));
           } else if (this.ear && this.ear.close && this.guests.size) (this.ear.close(), (this.ear = 2));
@@ -37314,7 +37312,20 @@ varying vec3 gN,gV;`,
   function Xw() {
     for (; !(mx() > 0.01) && Ca < Zp.length;) (Object.assign(fi, Zp[Ca++]), es.dispose(), (es = new xa(En, fi)), tc());
   }
+  // 주소 뒤 ?net=h 또는 ?net=g : 3D 없이 친구 연결만 살펴보는 화면
+  async function netCheck(side) {
+    let el = document.getElementById("say"), code = Uu(location.hash.slice(1)) || "314159", got = new Map(), n = 0, r;
+    el.style.cssText += ";inset:0;white-space:pre-line;text-align:left;user-select:text;padding:24px";
+    Ta = "free";
+    r = await freeRoom(code, { host: side === "h", peers: (l) => { got = new Map(l.map((p) => [p.id, p.f])); }, fail: (e) => (el.textContent = "실패: " + e) });
+    r.put({ who: side });
+    setInterval(() => {
+      r.put({ n: ++n });
+      el.textContent = `연결 검사 (${side === "h" ? "방장" : "손님"}, 방 ${code}) ${n}초\n` + r.pipes.map((p) => `${p[1] ? "열림" : "안 열림"}  ${p[0]}`).join("\n") + `\n상대 ${got.size}명, 길: ${r.how || "아직 없음"}\n` + [...got.values()].map((f) => JSON.stringify(f)).join("\n");
+    }, 1e3);
+  }
   async function Jw() {
+    if (Aa.get("net")) return netCheck(Aa.get("net"));
     (qe && (rn.set("boot", 1), addEventListener("pagehide", () => rn.set("boot", 0))),
       tc(),
       await loadLook(),
@@ -37374,6 +37385,7 @@ varying vec3 gN,gV;`,
       (nt = "menu"),
       (fe = 0),
       Uu(location.hash.slice(1)).length === 6 && $a(2, Uu(location.hash.slice(1)), isMeet()),
+      location.hash === "#duel" && $a(2),
       (Qp = performance.now()),
       requestAnimationFrame(bx));
   }
@@ -37405,13 +37417,44 @@ varying vec3 gN,gV;`,
   }
   // 주소의 #m123456 은 둘 중 먼저 연 사람이 방장이 되는 만남 링크
   var isMeet = () => /^#m\d{6}$/.test(location.hash);
-  function $a(i, t = "", mt = !1, ho = !1) {
+  // 클로드 화면 안에서는 바깥 연결이 모두 막혀 있어서 친구와 이을 수 없다. 웹 주소로 가는 단추를 보여 준다
+  function goWeb(code) {
+    document.getElementById("web")?.remove();
+    let d = document.createElement("div"), url = FREE_URL + (code ? "#m" + code : "#duel");
+    d.id = "web";
+    d.style.cssText = "position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;background:rgba(5,8,18,.94);color:#fff;font:700 20px/1.6 'Apple SD Gothic Neo','Malgun Gothic',sans-serif;touch-action:auto";
+    let p = (s, css) => { let e = document.createElement("div"); e.textContent = s; e.style.cssText = css; d.append(e); };
+    p("친구와는 웹 주소에서 해요", "font-size:34px;font-weight:900;line-height:1.3");
+    p("이 화면은 바깥과 연결이 막혀 있어요. 아래를 누르면 새 창에서 방이 열리고, 거기서 친구에게 링크를 보내면 돼요.", "max-width:560px;color:#c9d4e6;font-weight:600");
+    let a = document.createElement("a");
+    a.href = url; a.target = "_blank"; a.rel = "noopener"; a.textContent = "친구와 하러 가기";
+    a.style.cssText = "display:block;padding:18px 44px;background:#ff5a1f;color:#fff;text-decoration:none;font-size:26px;font-weight:900;border-radius:10px";
+    d.append(a);
+    p(FREE_URL, "font-size:17px;color:#8fe6ff;user-select:text;-webkit-user-select:text");
+    let b = document.createElement("button");
+    b.textContent = "돌아가기";
+    b.style.cssText = "padding:12px 30px;min-height:44px;background:#1a2740;color:#fff;border:0;border-radius:10px;font:700 18px sans-serif";
+    b.onclick = () => d.remove();
+    d.append(b);
+    for (let k of ["pointerdown", "pointerup", "touchstart", "touchend", "mousedown", "click"]) d.addEventListener(k, (e) => e.stopPropagation());
+    document.body.append(d);
+  }
+  var inClaude = () => !!(window.claude && window.claude.use);
+  // 주소에 방 번호를 남겨 두면, 메신저에 다녀오는 사이 화면이 새로 열려도 같은 방으로 돌아온다
+  function pinRoom() {
+    try {
+      xt && xt.meet && history.replaceState(null, "", location.pathname + location.search + "#m" + xt.code);
+    } catch {}
+  }
+  function $a(i, t = "", mt = !0, ho = !t) {
+    if (i === 2 && inClaude()) return goWeb(t);
     (xt && xt.close(),
       Hi(),
       (nt = "lobby"),
       (Yp = 0),
       (Kl = 0),
       (xt = new Pu({ n: i, code: t, kit: Bi[0], kits: wo.length, court: rn.get("duel2", "hangang"), meet: mt, host: ho })),
+      pinRoom(),
       zr(xt.map));
   }
   function gx() {
@@ -37521,7 +37564,7 @@ varying vec3 gN,gV;`,
       }
       return;
     }
-    i[0] === "d" && (i === "dx" ? (Ur = Ur.slice(0, -1)) : Ur.length < 6 && (Ur += i[1]), Ur.length === 6 && $a(2, Ur));
+    i[0] === "d" && (i === "dx" ? (Ur = Ur.slice(0, -1)) : Ur.length < 6 && (Ur += i[1]), Ur.length === 6 && $a(2, Ur, !0, !1));
   }
   var Pe0 = new D();
   // 얼굴 그림의 살색에 맞춰 목, 팔, 다리의 색을 옮긴다

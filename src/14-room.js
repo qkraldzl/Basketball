@@ -27,7 +27,7 @@
     if (Ta === "free") return (/^https?:$/.test(location.protocol) ? location.origin + location.pathname.replace(/index\.html$/, "") : FREE_URL) + "#" + i;
     return Ta === "ws"
       ? (/^(localhost|127\.|\[::1\])/.test(location.hostname) && Iu.lan && Iu.lan[0] ? Iu.lan[0] : location.origin) + "/#" + i
-      : FREE_URL + "#m" + i;
+      : FREE_URL + "#" + i;
   }
   async function ex(i, t) {
     let e = await Fp();
@@ -168,9 +168,9 @@
       constructor({ n: t, code: e = "", kit: n = 0, kits: s = 1, court: c = "hangang", meet: mt = !1, host: ho = !1 }) {
         if (
           ((this.n = t),
-          (this.meet = mt),
+          (this.meet = mt && t === 2),
           (this.flip = ""),
-          (this.wt = 3500 + Math.random() * 3500),
+          (this.wt = 6e3 + Math.random() * 4e3),
           (this.host = !e || ho),
           (this.code = e || Ea()),
           (this.kit = n),
@@ -205,7 +205,7 @@
       async open() {
         let t = await Fp();
         if (this.state === "dead") return;
-        if (t === "none") {
+        if (t === "none" || t === "claude") {
           if (this.host && this.n === 6) {
             ((this.solo = !0), (this.state = "wait"));
             return;
@@ -220,10 +220,10 @@
             return;
           }
           ((this.net = e),
-            (this.link = tx(this.code)),
+            (this.link = tx((this.meet ? "m" : "") + this.code)),
             (this.state = "wait"),
             (this.t0 = yo()),
-            e.put(this.host ? { nc: 1, u: this.uid, h: 1, b: 0 } : { nc: 1, u: this.uid, h: 0, k: this.kit, w: -1, r: 0, b: 0 }),
+            e.put(this.host ? { nc: 1, u: this.uid, h: 1, b: 0, mt: this.meet ? 1 : 0 } : { nc: 1, u: this.uid, h: 0, k: this.kit, w: -1, r: 0, b: 0 }),
             this.host && this.show());
         }
       }
@@ -369,7 +369,7 @@
         if (this.meet && this.host && Ta === "free") {
           if (!this.ear && !this.guests.size && !this.match) {
             let o = { host: !1, fail() {}, peers: (l) => {
-              this.host && !this.guests.size && !this.match && l.some(({ f: a }) => a && a.nc === 1 && a.h === 1 && typeof a.u == "string" && a.u < this.uid) && (this.flip = "guest");
+              this.host && !this.guests.size && !this.match && l.some(({ f: a }) => a && a.nc === 1 && a.h === 1 && typeof a.u == "string" && a.u !== this.uid && (!a.mt || a.u < this.uid)) && (this.flip = "guest");
             } };
             ((this.ear = 1), Promise.resolve(freeRoom(this.code, o)).then((l) => { this.state === "dead" || this.guests.size ? l && l.close() : (this.ear = l || 1); }));
           } else if (this.ear && this.ear.close && this.guests.size) (this.ear.close(), (this.ear = 2));

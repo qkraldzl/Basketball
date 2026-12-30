@@ -937,7 +937,7 @@
     if (
       (t.host && !t.solo
         ? (i.text(t.code.replace(/(...)(...)/, "$1 $2"), o, 186 * n, 84, { al: "center", w: 900, c: _e, plain: 1 }),
-          i.text(Ta === "free" ? "링크만 누르면 바로 들어와요. 가입도 계정도 필요 없어요" : Ta === "claude" ? "이 링크를 나와 친구가 둘 다 열면 만나요. 계정은 필요 없어요" : "친구에게 링크를 보내면 바로 들어올 수 있어요", o, 252 * n, 23, { al: "center", w: 700, c: "#d5dbea" }),
+          i.text(Ta === "free" ? "링크만 누르면 바로 들어와요. 가입도 계정도 필요 없어요" : "친구에게 링크를 보내면 바로 들어올 수 있어요", o, 252 * n, 23, { al: "center", w: 700, c: "#d5dbea" }),
           t.link
             ? Ts(i, "copy", e.copied ? "됐어요!" : Ta === "free" && e.touch ? "친구에게 보내기" : "링크 복사", o - 170 * n, 284 * n, 340 * n, 78 * n, e.copied ? "#1f9d5a" : Vt, 30)
             : i.text("친구 화면에서 이 번호를 넣으면 들어와요", o, 320 * n, 21, { al: "center", w: 600, c: "#aeb6cc" }))
@@ -975,9 +975,7 @@
       (i.text("대", o, c + 49 * n, 28, { al: "center", w: 900, c: Nt }),
         u && t.seats[0]
           ? i.text("곧 시작해요!", o, c + 146 * n, 34, { al: "center", w: 900, c: te, a: 0.6 + 0.4 * Math.sin(e.t * 7) })
-          : t.host &&
-            Ta === "claude" &&
-            i.text("보낸 뒤 나도 그 링크를 사파리나 크롬에서 열어 주세요", o, c + 146 * n, 21, { al: "center", w: 700, c: "#ffd9a0" }));
+          : t.net && t.net.pipes && i.text(t.net.pipes.some((q) => q[1]) ? "인터넷에 연결됐어요. 친구를 기다리는 중" : "인터넷에 연결하는 중", o, c + 146 * n, 21, { al: "center", w: 700, c: t.net.pipes.some((q) => q[1]) ? "#8df0b8" : "#ffd9a0" }));
       if (t.host && !u)
         Object.entries(zl).forEach(([h, d], p) => {
           let m = h === t.court;

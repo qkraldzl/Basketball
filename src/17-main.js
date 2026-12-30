@@ -145,7 +145,20 @@
   function Xw() {
     for (; !(mx() > 0.01) && Ca < Zp.length;) (Object.assign(fi, Zp[Ca++]), es.dispose(), (es = new xa(En, fi)), tc());
   }
+  // 주소 뒤 ?net=h 또는 ?net=g : 3D 없이 친구 연결만 살펴보는 화면
+  async function netCheck(side) {
+    let el = document.getElementById("say"), code = Uu(location.hash.slice(1)) || "314159", got = new Map(), n = 0, r;
+    el.style.cssText += ";inset:0;white-space:pre-line;text-align:left;user-select:text;padding:24px";
+    Ta = "free";
+    r = await freeRoom(code, { host: side === "h", peers: (l) => { got = new Map(l.map((p) => [p.id, p.f])); }, fail: (e) => (el.textContent = "실패: " + e) });
+    r.put({ who: side });
+    setInterval(() => {
+      r.put({ n: ++n });
+      el.textContent = `연결 검사 (${side === "h" ? "방장" : "손님"}, 방 ${code}) ${n}초\n` + r.pipes.map((p) => `${p[1] ? "열림" : "안 열림"}  ${p[0]}`).join("\n") + `\n상대 ${got.size}명, 길: ${r.how || "아직 없음"}\n` + [...got.values()].map((f) => JSON.stringify(f)).join("\n");
+    }, 1e3);
+  }
   async function Jw() {
+    if (Aa.get("net")) return netCheck(Aa.get("net"));
     (qe && (rn.set("boot", 1), addEventListener("pagehide", () => rn.set("boot", 0))),
       tc(),
       await loadLook(),
@@ -205,6 +218,7 @@
       (nt = "menu"),
       (fe = 0),
       Uu(location.hash.slice(1)).length === 6 && $a(2, Uu(location.hash.slice(1)), isMeet()),
+      location.hash === "#duel" && $a(2),
       (Qp = performance.now()),
       requestAnimationFrame(bx));
   }
@@ -236,13 +250,44 @@
   }
   // 주소의 #m123456 은 둘 중 먼저 연 사람이 방장이 되는 만남 링크
   var isMeet = () => /^#m\d{6}$/.test(location.hash);
-  function $a(i, t = "", mt = !1, ho = !1) {
+  // 클로드 화면 안에서는 바깥 연결이 모두 막혀 있어서 친구와 이을 수 없다. 웹 주소로 가는 단추를 보여 준다
+  function goWeb(code) {
+    document.getElementById("web")?.remove();
+    let d = document.createElement("div"), url = FREE_URL + (code ? "#m" + code : "#duel");
+    d.id = "web";
+    d.style.cssText = "position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;background:rgba(5,8,18,.94);color:#fff;font:700 20px/1.6 'Apple SD Gothic Neo','Malgun Gothic',sans-serif;touch-action:auto";
+    let p = (s, css) => { let e = document.createElement("div"); e.textContent = s; e.style.cssText = css; d.append(e); };
+    p("친구와는 웹 주소에서 해요", "font-size:34px;font-weight:900;line-height:1.3");
+    p("이 화면은 바깥과 연결이 막혀 있어요. 아래를 누르면 새 창에서 방이 열리고, 거기서 친구에게 링크를 보내면 돼요.", "max-width:560px;color:#c9d4e6;font-weight:600");
+    let a = document.createElement("a");
+    a.href = url; a.target = "_blank"; a.rel = "noopener"; a.textContent = "친구와 하러 가기";
+    a.style.cssText = "display:block;padding:18px 44px;background:#ff5a1f;color:#fff;text-decoration:none;font-size:26px;font-weight:900;border-radius:10px";
+    d.append(a);
+    p(FREE_URL, "font-size:17px;color:#8fe6ff;user-select:text;-webkit-user-select:text");
+    let b = document.createElement("button");
+    b.textContent = "돌아가기";
+    b.style.cssText = "padding:12px 30px;min-height:44px;background:#1a2740;color:#fff;border:0;border-radius:10px;font:700 18px sans-serif";
+    b.onclick = () => d.remove();
+    d.append(b);
+    for (let k of ["pointerdown", "pointerup", "touchstart", "touchend", "mousedown", "click"]) d.addEventListener(k, (e) => e.stopPropagation());
+    document.body.append(d);
+  }
+  var inClaude = () => !!(window.claude && window.claude.use);
+  // 주소에 방 번호를 남겨 두면, 메신저에 다녀오는 사이 화면이 새로 열려도 같은 방으로 돌아온다
+  function pinRoom() {
+    try {
+      xt && xt.meet && history.replaceState(null, "", location.pathname + location.search + "#m" + xt.code);
+    } catch {}
+  }
+  function $a(i, t = "", mt = !0, ho = !t) {
+    if (i === 2 && inClaude()) return goWeb(t);
     (xt && xt.close(),
       Hi(),
       (nt = "lobby"),
       (Yp = 0),
       (Kl = 0),
       (xt = new Pu({ n: i, code: t, kit: Bi[0], kits: wo.length, court: rn.get("duel2", "hangang"), meet: mt, host: ho })),
+      pinRoom(),
       zr(xt.map));
   }
   function gx() {
@@ -352,7 +397,7 @@
       }
       return;
     }
-    i[0] === "d" && (i === "dx" ? (Ur = Ur.slice(0, -1)) : Ur.length < 6 && (Ur += i[1]), Ur.length === 6 && $a(2, Ur));
+    i[0] === "d" && (i === "dx" ? (Ur = Ur.slice(0, -1)) : Ur.length < 6 && (Ur += i[1]), Ur.length === 6 && $a(2, Ur, !0, !1));
   }
   var Pe0 = new D();
   // 얼굴 그림의 살색에 맞춰 목, 팔, 다리의 색을 옮긴다
