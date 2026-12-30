@@ -10,6 +10,7 @@
 | 02-rules | 규칙, 공과 선수의 물리, 초당 120번 계산 |
 | 03-body | 뼈대, 모션 캡처, 팔다리 계산. `steady()`가 팔꿈치와 무릎이 뒤집히는 것을 막는다. 크로스오버 자세는 `XK` 표와 `cross()`, 공 길은 02-rules의 `Pg`, 손은 `hold()` |
 | 03-body `rim*` | 드리블 자세는 RIMLINE v18 수치(02-rules의 `RIM`)를 쓴다. 슛 폼은 원래 것 |
+| 수비 | 스틸(F), 블록(Space), 슬라이드(E), 손 들기(Q 꾹), 점프(C). 규칙은 02-rules의 `VM`, `slide`, `zM`. 새 입력은 12-effects의 `Eu`, `Jl`에도 넣어야 친구에게 전달된다 |
 | 04-ui | 메뉴, 점수판, 터치 버튼 |
 | 04b-look | 화면 디자인 도구: 글꼴 두 개, 아이콘(`ICO`), 모드 카드(`modeCards`), 선수 얼굴 사진(`headshot`) |
 | 05-face | 선수 6명의 얼굴과 몸(제이, 말릭, 마커스, 디온, 레오, 케이). 모양은 `assets/people.bin`, 피부 그림은 `skin0~5.webp`, 머리 길이는 `hair_len0~5.webp`. `bp` 표가 머리색, 윗머리 색, 곱슬, 땋은 머리, 머리띠, 눈 색. 머리는 RIMLINE 머리 모델(`rimHead`)과 `faces.webp`를 쓴다. 표정은 `EXV` |

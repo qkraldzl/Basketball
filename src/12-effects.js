@@ -410,6 +410,8 @@ void main(){ float age=vI.x,k=vI.z; vec2 q=vQ; vec3 w=vW*vec3(11.,7.,11.)+vec3(v
       "fake",
       "bst",
       "bcd",
+      "hu",
+      "scd",
       "an",
     ],
     N1 = ["made", "tried", "dunks", "blocks", "steals", "ankles", "reb"],
@@ -441,6 +443,8 @@ void main(){ float age=vI.x,k=vI.z; vec2 q=vQ; vec3 w=vW*vec3(11.,7.,11.)+vec3(v
         ...Object.keys(Fn),
         ...Object.keys(Ve),
         ...Object.keys(Pn),
+        "slide",
+        "djump",
       ]),
     ],
     Vl = new Map(H1.map((i, t) => [i, t])),
@@ -542,7 +546,7 @@ void main(){ float age=vI.x,k=vI.z; vec2 q=vQ; vec3 w=vW*vec3(11.,7.,11.)+vec3(v
       dunk: (i) => Pn[i.kind] && i.tj > 0 && i.tc > i.tj,
       down: (i) => i.T > 0,
       jump: (i) => i.n,
-      reach: (i) => i.n === "steal",
+      reach: (i) => i.n === "steal" || i.n === "slide",
       catch: (i) => i.n,
       pass: (i) => Rs(i.to),
       pump: () => 1,
@@ -652,7 +656,8 @@ void main(){ float age=vI.x,k=vI.z; vec2 q=vQ; vec3 w=vW*vec3(11.,7.,11.)+vec3(v
         (i.steal ? 4 : 0) |
         (i.burst ? 8 : 0) |
         (i.pass ? 16 : 0) |
-        ((i.move ? ou.indexOf(i.move) + 1 : 0) << 5),
+        ((i.move ? ou.indexOf(i.move) + 1 : 0) << 5) |
+        (i.hands ? 1024 : 0),
     ],
     Jl = (i) => {
       let t = Nn();
@@ -668,7 +673,8 @@ void main(){ float age=vI.x,k=vI.z; vec2 q=vQ; vec3 w=vW*vec3(11.,7.,11.)+vec3(v
         (t.steal = !!(s & 4)),
         (t.burst = !!(s & 8)),
         (t.pass = !!(s & 16)),
-        (t.move = ou[(s >> 5) - 1] || null),
+        (t.move = ou[((s >> 5) & 31) - 1] || null),
+        (t.hands = !!(s & 1024)),
         t
       );
     };

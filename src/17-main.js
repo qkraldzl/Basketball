@@ -664,7 +664,8 @@
           ((nt = "pause"), (fe = 0), ts.clear());
           return;
         }
-        (Wl[t] && (tn.move = Wl[t]), t === "Space" && (tn.shoot = !0), t === "KeyG" && (tn.pass = !0), t === "Tab" && (tn.burst = !0));
+        let df = !(ot.ball.state === "held" && ot.players[ot.ball.owner].tm === ot.players[mn].tm);
+        (df ? (t === "KeyE" ? (tn.move = "slide") : t === "KeyC" && (tn.move = "djump")) : Wl[t] && (tn.move = Wl[t]), t === "Space" && (tn.shoot = !0), t === "KeyG" && (tn.pass = !0), t === "Tab" && (tn.burst = !0));
         return;
       }
       if (nt === "select") {
@@ -888,6 +889,7 @@
     } else i.want = qe || xt ? null : n.g > 0 && !["jumper", "pump"].includes(n.k) ? n.k : null;
     return (
       (i.steal = t("KeyF")),
+      (i.hands = !!xt && t("KeyQ")),
       (i.move = tn.move),
       (i.oop = tn.oop),
       (i.pump = tn.pump),
@@ -1174,6 +1176,9 @@
           break;
         case "fence":
           ct.fence(i.v);
+          break;
+        case "slide":
+          (ct.squeak(), t && ct.whoosh(0.4));
           break;
         case "swipe":
           ct.swipe();
@@ -1741,6 +1746,9 @@
           a: r ? 1 : 0.7,
         });
     }
+    // 키보드로 할 때는 지금 쓸 수 있는 수비 키를 아래에 보여 준다
+    nt === "play" && (!qe || Z.kb) && ot.phase === "live" && ot.ball.state === "held" && ot.players[ot.ball.owner].tm !== ot.players[mn].tm &&
+      Z.text("F 스틸    Space 블록    E 슬라이드    Q 손 들기(꾹)    C 점프", Z.w / 2, Z.h - 34 * Z.k, 21, { al: "center", w: 700, c: "#d5e6f7" });
     (xt.quiet && Z.text("친구의 신호를 기다리는 중", Z.w / 2, 140 * Z.k, 25, { al: "center", c: Nt }),
       ot.phase === "live" && ot.needClear && ot.players[ot.off].tm === ot.players[mn].tm && Z.hint("먼저 3점 선 밖으로 나가야 해요", Nt));
   }

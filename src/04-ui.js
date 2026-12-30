@@ -379,6 +379,7 @@
           a = 0.95,
           c = -0.95,
           cg = charge(n),
+          gw = greenHalf(Math.hypot(n.x0 ?? 0, n.z0 ?? 4.6)),
           u = (m) => j(a, c, tt((m * cg) / (s.max * 1.12))),
           h = n.up !== void 0 ? n.up : n.t,
           d = (m, x, g, f) => {
@@ -387,10 +388,10 @@
         (r.save(),
           (r.lineCap = "butt"),
           d(0, s.max, "rgba(6,8,18,.75)", 17),
-          d(0, h, n.up !== void 0 && Math.abs(h - s.rel) < 0.03 ? te : "#fff", 9),
-          d(s.rel - 0.03, s.rel + 0.03, te, 17),
+          d(0, h, n.up !== void 0 && Math.abs(h - s.rel) < gw ? te : "#fff", 9),
+          d(s.rel - gw, s.rel + gw, te, 17),
           (r.globalAlpha = 0.9),
-          d(s.rel - 0.03, s.rel + 0.03, te, 17));
+          d(s.rel - gw, s.rel + gw, te, 17));
         let p = u(h);
         ((r.strokeStyle = "#fff"),
           (r.lineWidth = 4 * o),
@@ -737,9 +738,14 @@
         } else
           a
             ? (p("pass", "패스 줘", 62, [c, u], te), p("burst", "가속", 42, h(148, 150), Nt))
-            : (p("shoot", o.state === "held" ? "블록" : "점프", 66, [c, u], Vt),
-              p("steal", "스틸", 52, h(152, 172), _e),
-              p("burst", "가속", 42, h(148, 122), Nt));
+            : o.state === "held"
+              ? (p("shoot", "블록", 66, [c, u], Vt),
+                p("steal", "스틸", 46, h(146, 186), _e),
+                p("slide", "슬라이드", 43, h(146, 150), _e),
+                p("hands", "손 들기", 43, h(146, 114), _e),
+                p("djump", "점프", 43, h(146, 78), _e),
+                p("burst", "가속", 40, h(236, 140), Nt))
+              : (p("shoot", "점프", 66, [c, u], Vt), p("burst", "가속", 42, h(148, 150), Nt));
         return ((this.list = d), d);
       }
       hit(t, e) {
@@ -798,7 +804,8 @@
           (t.steal = t.steal || !!n.steal || !!e.steal),
           e.burst && (t.burst = !0),
           e.pass && (t.pass = !0));
-        for (let s of ["cross", "legs", "spin", "step"]) e[s] && (t.move = s);
+        (n.hands || e.hands) && (t.hands = !0);
+        for (let s of ["cross", "legs", "spin", "step", "slide", "djump"]) e[s] && (t.move = s);
         return ((this.edge = {}), t);
       }
       draw(t, e, n) {
@@ -856,7 +863,7 @@
           t.text("끝까지 밀면 달려요", a, c + R + 20 * r, (15 * r) / o, { al: "center", w: 600, c: "#cfd7ea" }));
         for (let x of this.list) {
           let g = this.held[x.id],
-            f = x.id === "burst" && n.bcd > 0 ? tt(n.bcd / 1.25) : 0;
+            f = x.id === "burst" && n.bcd > 0 ? tt(n.bcd / 1.25) : x.id === "slide" && n.scd > 0 ? tt(n.scd / 0.95) : 0;
           this.glow[x.id] = Math.max(g ? 0.8 : 0, (this.glow[x.id] || 0) * Math.exp(-e * 7));
           let y = this.glow[x.id],
             v = x.r > 60 * r,
@@ -1105,7 +1112,8 @@
     ["Q, F, E", "크로스오버, 레그스루, 비하인드", _e],
     ["R, X", "스핀무브, 스텝백", _e],
     ["Tab", "짧게 확 치고 나가기", Nt],
-    ["F", "수비할 때 스틸", Vt],
+    ["수비 F, Space", "스틸, 블록", Vt],
+    ["수비 E, Q, C", "슬라이드, 손 들기(꾹), 점프", Vt],
     ["G", "3대3에서 패스. 공이 없을 때 누르면 달라고 해요", te],
   ];
   function Zg(i, t, e, n) {
@@ -1119,10 +1127,11 @@
         ["크로스오버, 레그스루", "좌우로 수비를 흔들어요", _e],
         ["스핀무브, 스텝백", "돌아서 빠지거나, 물러나서 쏠 자리를 만들어요", _e],
         ["가속", "짧게 확 치고 나가요", Nt],
-        ["스틸, 블록", "수비할 때 나와요. 블록은 상대가 뜰 때 눌러요", Vt],
+        ["스틸, 블록", "수비할 때 나와요. 스틸은 공이 내려갈 때, 블록은 상대가 뜰 때 눌러요", Vt],
+        ["슬라이드, 손 들기, 점프", "옆으로 따라붙기, 꾹 눌러 슛 방해하기, 리바운드 잡기", Vt],
         ["패스", "3대3에서만. 미는 쪽 동료에게 줘요. 공이 없을 때 누르면 달라고 해요", te],
       ];
-    (n && o.splice(0, 9, ...sw),
+    (n && o.splice(0, 99, ...sw),
       i.text("조작 방법", r, 80 * s, 54, { al: "center", w: 900, skew: 1, glow: Vt }),
       o.forEach(([l, a, c], u) => {
         let h = (170 + u * 64) * s;

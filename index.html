@@ -24014,7 +24014,7 @@ void main() {
       cross: { ko: "크로스오버", T: 0.56, swap: 1, burst: 4.6, fwd: 4.4, risk: 1, shake: 0.4 },
       legs: { ko: "레그스루", T: 0.44, swap: 1, burst: 4.4, fwd: 4.6, risk: 0.35, shake: 0.32 },
       behind: { ko: "비하인드 백", T: 0.54, swap: 1, burst: 4.4, fwd: 4.6, risk: 0.2, shake: 0.35 },
-      spin: { ko: "스핀무브", T: 0.72, swap: 1, burst: 4.2, fwd: 5, risk: 0.45, shake: 0.46 },
+      spin: { ko: "스핀무브", T: 0.78, swap: 1, burst: 3.7, fwd: 4.5, risk: 1.15, shake: 0.38 },
       hesi: { ko: "헤지테이션", T: 0.5, swap: 0, burst: 0, fwd: 1.2, risk: 0.5, shake: 0.3 },
       inout: { ko: "인앤아웃", T: 0.5, swap: 0, burst: 4.4, fwd: 4.6, risk: 0.65, shake: 0.36 },
       shamgod: { ko: "샴갓", T: 0.74, swap: 1, burst: 5, fwd: 4.4, risk: 1.2, shake: 0.58 },
@@ -25185,7 +25185,7 @@ void main() {
               ? s
               : n;
   }
-  var ou = ["cross", "legs", "behind", "spin", "step"],
+  var ou = ["cross", "legs", "behind", "spin", "step", "djump", "slide"],
     LM = {
       jumper: "jumper",
       pullup: "jumper",
@@ -25342,6 +25342,10 @@ void main() {
     }
     jt(i, "shotStart", { p: t.i, kind: s, ko: h.ko });
   }
+  // 초록 칸의 반쪽 너비. 멀수록 좁다
+  function greenHalf(r, shot = 1) {
+    return (0.022 + 0.007 * shot) * j(1, 0.62, V(5, 9, r));
+  }
   function op(i, t) {
     let e = 0;
     for (let n of i.T[1 - t.tm]) e = Math.max(e, zM(n, t));
@@ -25354,7 +25358,7 @@ void main() {
       s = ne(e, n),
       r = kn(t) || 1,
       o = tt(0.6 + (-(e * t.x + n * t.z) / r / (s || 1)) * 0.6, 0.3, 1);
-    return tt((2.1 - s) / 1.25) * o * (i.y > 0.12 ? 1 : 0.6);
+    return tt((2.1 - s) / 1.25) * o * (i.y > 0.12 ? 1 : j(0.6, 0.86, i.hu || 0));
   }
   function kM(i, t, e, n, s, r, o) {
     let l = i.ball,
@@ -25399,10 +25403,11 @@ void main() {
       r = kn(t),
       o = op(i, t),
       l = !s.meter,
-      a = s.meter && Math.abs(n) < 0.022 + 0.007 * t.st.shot && o < 0.75;
+      far = V(5.6, 7, r),
+      a = s.meter && Math.abs(n) < greenHalf(r, t.st.shot) && o < j(0.75, 0.6, far);
     ((e.done = !0), (e.rel0 = e.t), t.stats.tried++);
     let c = (s.sig + s.per * Math.max(0, r - 1.5)) / t.st.shot + s.con * o * (1.1 - 0.1 * t.st.shot);
-    a && (c *= 0.13 + o * 0.5);
+    a && (c *= 0.13 + o * j(0.5, 0.8, far) + 0.14 * far);
     let u = i.rng,
       h = ne(t.vx, t.vz) * 0.006,
       d = Math.abs(Math.atan2(ep(i).x, ep(i).z)),
@@ -25410,14 +25415,14 @@ void main() {
       m = la.includes(e.kind) && e.kind !== "reverse",
       // 조금 세게 던진 슛은 백보드를 맞고 들어갈 수 있다. 비스듬한 45도 근처가 가장 잘 들어가고, 멀수록 어렵다
       x = ep(i).z > 0.1 && (m ? d > 0.2 && d < 1.25 : p && r > 1.2 && r < 10 && d < 1.2),
-      bk = x && !m ? 1 + 0.75 * V(0.25, 0.7, Math.abs(d - 0.75)) + 0.09 * Math.max(0, r - 3.5) : 1,
+      bk = x && !m ? 1 + 0.75 * V(0.25, 0.7, Math.abs(d - 0.75)) + 0.09 * Math.max(0, r - 3.5) + 0.7 * V(5.2, 7, r) : 1,
       g = u.g() * c * bk + (a ? 0 : x && !m ? (n - 0.08) * 1.15 : (n < 0 ? n * 0.8 : n + Math.max(0, n - 0.13) * 2.4) * (1.25 + 0.16 * r)),
       f = u.g() * (c * 0.8 * bk + h + (s.meter && !x ? Math.max(0, n - 0.08) * 2.4 : 0));
     (kM(i, t, e, g, f, l ? (e.kind === "floater" ? 0.95 : e.kind === "hook" ? 0.75 : m ? 0.55 : 0.42) : 0.55 + 0.155 * r, x),
       (i.ball.shot.green = a),
       jt(i, "release", { p: t.i, id: e.id, kind: e.kind, auto: e.auto !== void 0, err: n, green: a, contest: o, d: r, meter: !!s.meter }));
   }
-  var Rl = { mx: 0, mz: 0, sprint: !1, shoot: !1, steal: !1, move: null, oop: !1, pump: !1, burst: !1, pass: !1, want: null },
+  var Rl = { mx: 0, mz: 0, sprint: !1, shoot: !1, steal: !1, move: null, oop: !1, pump: !1, burst: !1, pass: !1, hands: !1, want: null },
     Nn = () => ({ ...Rl });
   function we(i, t, e, n) {
     let s = t - i.vx,
@@ -25538,7 +25543,7 @@ void main() {
         !e.shoot &&
           n.held &&
           ((n.held = !1),
-          o - (n.t0 || 0) < 0.22 && !i.manual ? ((n.auto = tt(i.rng.g() * 0.022, -0.045, 0.045)), (n.up = l.rel)) : (n.up = o));
+          o - (n.t0 || 0) < 0.22 && !i.manual ? ((n.auto = tt(i.rng.g() * 0.022 * j(1, 1.75, V(4.8, 9, kn(t))), -0.075, 0.075)), (n.up = l.rel)) : (n.up = o));
         let a = Il[n.kind],
           c = n.kind === "fade" || a ? 1.9 : n.kind === "stepj" ? 0.7 : n.kind === "spinj" ? 1 : 0;
         (n.kind === "spinj" && (t.spin = o < 0.44 ? n.h0 * 2 * je * tt(Te(nu, tt((o - 0.02) / 0.42))[0]) : 0),
@@ -25716,7 +25721,7 @@ void main() {
       return;
     }
     if (n.n === "jump") {
-      (!n.j && o >= MM && ((n.j = !0), (t.vy = 3.9 * t.st.jump), jt(i, "jump", { p: t.i })),
+      (!n.j && o >= (i.solo ? MM : 0.1) && ((n.j = !0), (t.vy = 3.9 * t.st.jump), jt(i, "jump", { p: t.i })),
         n.j &&
           t.y <= 0 &&
           t.vy <= 0 &&
@@ -25727,6 +25732,12 @@ void main() {
       (!n.j && o >= 0.07 && ((n.j = !0), (t.vy = 3.35 * t.st.jump), jt(i, "jump", { p: t.i })),
         n.j || we(t, e.mx * 2.5, e.mz * 2.5, 25),
         n.j && t.y <= 0 && t.vy <= 0 && ((n.land = (n.land || 0) + Jt), we(t, 0, 0, 30), n.land > 0.14 && (t.act = null)));
+      return;
+    }
+    if (n.n === "slide") {
+      let l = i.ball.state === "held" && i.players[i.ball.owner].tm !== t.tm ? i.players[i.ball.owner] : null,
+        v = o < 0.24 ? 7.4 : 4.4;
+      (we(t, n.fx * v, n.fz * v, 70), l && ps(t, Math.atan2(l.x - t.x, l.z - t.z), 12), (o >= n.T || r) && (t.act = null));
       return;
     }
     if (n.n === "steal") {
@@ -25810,8 +25821,11 @@ void main() {
     if (e.state !== "held" || !n || n.tm === t.tm || n.y > 0.05 || (n.act && n.act.cat !== "move")) return 0;
     let s = ne(e.x - t.x, e.z - t.z),
       r = ne(n.x - t.x, n.z - t.z);
-    if (s > 1.05 || e.y > 1.25) return 0;
-    let o = tt((r - s + 0.1) / 0.5),
+    // 스핀무브는 돌기 시작할 때와 빠져나올 때 공이 드러난다. 등으로 가린 가운데는 안전하다
+    let sp = n.act && n.act.n === "spin" ? n.act.t / n.act.T : -1,
+      bare = sp >= 0 && (sp < 0.3 || sp > 0.66) ? 1 : 0;
+    if (s > 1.05 + 0.3 * bare || e.y > 1.25) return 0;
+    let o = Math.max(tt((r - s + 0.1) / 0.5), 0.4 * bare),
       l = n.act ? Fn[n.act.n].risk * (n.act.fresh < 0.5 ? 1.7 : 1) : 0.42,
       a = e.y < 0.62 ? 1.15 : 0.75;
     return tt(((0.08 + 0.62 * o) * l * a * t.st.steal) / (0.5 + 0.5 * n.st.handle), 0, 0.85);
@@ -25842,13 +25856,28 @@ void main() {
     }),
       jt(i, "steal", { p: t.i }));
   }
+  // 슬라이드: 상대를 마주 본 채 옆으로 미끄러지듯 따라붙는다. 방향을 안 밀면 공 가진 사람이 가는 쪽으로 간다
+  function slide(i, t, e, r) {
+    t.buf = null;
+    let x = e.mx,
+      z = e.mz,
+      l = ne(x, z);
+    if (l < 0.3) {
+      let g = kn(r) || 1;
+      ((x = r.x + r.vx * 0.3 - (r.x / g) * 1.1 - t.x), (z = r.z + r.vz * 0.3 - (r.z / g) * 1.1 - t.z), (l = ne(x, z)));
+    }
+    if (l < 0.05) return;
+    ((t.scd = 0.95), (t.sta = Math.max(0, t.sta - 0.09)), (t.lag *= 0.4));
+    hi(t, { cat: "reach", n: "slide", T: 0.34, fx: x / l, fz: z / l });
+    jt(i, "slide", { p: t.i });
+  }
   function VM(i, t, e) {
     let n = i.ball,
       s = n.state === "held" && n.owner === t.i,
       r = n.state === "held" && i.players[n.owner].tm !== t.tm ? i.players[n.owner] : xs(i, t),
       o = t.act,
       l = e.shoot && !t.pShoot,
-      a = e.steal && !t.pSteal;
+      a = e.steal && !t.pSteal ? ((t.stb = 0.18), !0) : (t.stb = Math.max(0, (t.stb || 0) - Jt)) > 0;
     ((t.pShoot = e.shoot),
       (t.pSteal = e.steal),
       (t.lag = Math.max(0, t.lag - Jt)),
@@ -25869,8 +25898,15 @@ void main() {
         t.sta > 0.12 &&
         ne(e.mx, e.mz) > 0.3 &&
         i.phase !== "check" &&
+        !(t.act && t.act.n === "slide") &&
         ((t.bst = 0.6), (t.bcd = 1.25), (t.sta -= 0.16), jt(i, "burst", { p: t.i })),
       i.phase !== "live" && ((t.buf = null), i.phase !== "dead" && (t.sb = 0)));
+    {
+      // 손 들기: 상대가 공을 잡았을 때 누르고 있는 동안. 슛을 더 방해하지만 발이 느려진다
+      let up = e.hands && !s && !o && n.state === "held" && i.players[n.owner].tm !== t.tm && i.phase === "live" ? 1 : 0;
+      t.hu = tt((t.hu || 0) + (up ? 7 : -7) * Jt);
+      t.scd = Math.max(0, (t.scd || 0) - Jt);
+    }
     let c =
       !o ||
       (o.cat === "move" && (o.t / o.T > 0.74 || (o.n === "sizeup" && ms(o).u > 0.74))) ||
@@ -25922,7 +25958,13 @@ void main() {
               n.state === "held" &&
               i.players[n.owner].tm === t.tm &&
               ((t.ps = 0), (i.call = { p: t.i, t: i.t }), jt(i, "call", { p: t.i })),
-            t.sb > 0 ? ((t.sb = 0), hi(t, { cat: "jump", n: "block" })) : a && hi(t, { cat: "reach", n: "steal" }));
+            t.sb > 0
+              ? ((t.sb = 0), hi(t, { cat: "jump", n: n.state === "air" && !(n.shot && !n.shot.touched && n.shot.t < 0.42) ? "jump" : "block" }))
+              : t.buf === "djump"
+                ? ((t.buf = null), hi(t, { cat: "jump", n: "jump" }))
+                : t.buf === "slide" && t.scd <= 0 && t.sta > 0.08
+                  ? slide(i, t, e, r)
+                  : a && ((t.stb = 0), hi(t, { cat: "reach", n: "steal" })));
     if ((t.act && np(i, t, e), !t.act)) {
       i.lock && (ip(t, i.lock[0], i.lock[1], 0.12, 3.2), ps(t, tr(t), 9));
       let x = i.lock ? 0 : ne(e.mx, e.mz),
@@ -25933,6 +25975,7 @@ void main() {
         v = (y ? (s ? 8.8 : 9.4) : s ? (f ? 6.7 : 3.9) : f ? 7.5 : 4.6) * t.st.spd;
       (t.boost > 0 && !y && (v *= 1.18),
         t.lag > 0 && (v *= 0.38),
+        t.hu > 0 && (v *= 1 - 0.3 * t.hu),
         i.phase === "check" && (v *= 0),
         (i.phase === "dead" || i.phase === "over") && (v *= 0.45),
         i.lock || we(t, e.mx * g * v, e.mz * g * v, x > 0.1 ? (y ? 42 : 21) : ne(t.vx, t.vz) > 4.4 ? 15 : 21));
@@ -26224,7 +26267,7 @@ void main() {
     } else o && (i.clock = Math.max(i.clock, i.limit * 0.6));
     ((s.dr = 0),
       (s.hand = Math.sign((t.x - s.x) * Math.cos(s.yaw) - (t.z - s.z) * Math.sin(s.yaw)) || -1),
-      s.act && s.act.n === "block" ? (s.act.used = !0) : hi(s, { cat: "catch", n: "catch" }),
+      s.act && (s.act.n === "block" || (s.act.n === "jump" && s.y > 0.05)) ? (s.act.used = !0) : hi(s, { cat: "catch", n: "catch" }),
       jt(i, "pickup", { p: s.i, turnover: r, reb: o, cut: l }));
   }
   function WM(i) {
@@ -27722,7 +27765,7 @@ void main() {
           ((y.aR = [j(y.aR[0], 0.02, H), j(y.aR[1], 0.59, H), j(y.aR[2], 0.1, H)]),
             (y.epR[3] = 1 - H),
             (y.gR = [j(0.4, 0.08, H)]),
-            (y.aL = [j(y.aL[0], 0.34, H), j(y.aL[1], -0.06, H), j(y.aL[2], 0.26, H)]),
+            (y.aL = a.n === "jump" ? [j(y.aL[0], 0.06, H), j(y.aL[1], 0.57, H), j(y.aL[2], 0.14, H)] : [j(y.aL[0], 0.34, H), j(y.aL[1], -0.06, H), j(y.aL[2], 0.26, H)]),
             (y.epL[3] = 1 - H),
             (b = o),
             (w = 0.12));
@@ -27768,6 +27811,20 @@ void main() {
               (y["ep" + L][3] *= 1 - P),
               (y["f" + L][0] *= 1 + 0.7 * P),
               (y["g" + L] = [0.12]));
+          if (e.hu > 0) {
+            let q = e.hu * e.hu * (3 - 2 * e.hu);
+            ((y.P[1] += 0.05 * q), (y.pr[0] -= 0.12 * q), (y.cr[0] -= 0.05 * q));
+            for (let L of ["L", "R"])
+              ((y["a" + L] = y["a" + L].map((z, O) => j(z, [0.13, 0.53 + 0.02 * Math.sin(r * 7 + (L === "L" ? 0 : 2)), 0.17][O], q))),
+                (y["g" + L] = [0.06]),
+                (y["w" + L] = [j(y["w" + L][0], -0.15, q)]));
+          }
+          if (a && a.n === "slide") {
+            let q = Math.sin(tt(a.t / a.T) * cn),
+              sd = Math.sign(a.fx * h - a.fz * d) || 1;
+            ((y.P[1] -= 0.09 * q), (y.pr[0] += 0.08 * q), (y.pr[2] -= sd * 0.1 * q), (y.fL[0] += 0.09 * q), (y.fR[0] -= 0.09 * q));
+            for (let L of ["L", "R"]) y["a" + L] = y["a" + L].map((z, O) => j(z, [0.5, -0.02, 0.2][O], q));
+          }
           if (a && a.n === "steal") {
             let L = this.local(e, o.x, o.y, o.z).x > 0 ? "L" : "R",
               z = Math.sin(tt(a.t / 0.34) * cn);
@@ -28912,6 +28969,7 @@ void main() {
           a = 0.95,
           c = -0.95,
           cg = charge(n),
+          gw = greenHalf(Math.hypot(n.x0 ?? 0, n.z0 ?? 4.6)),
           u = (m) => j(a, c, tt((m * cg) / (s.max * 1.12))),
           h = n.up !== void 0 ? n.up : n.t,
           d = (m, x, g, f) => {
@@ -28920,10 +28978,10 @@ void main() {
         (r.save(),
           (r.lineCap = "butt"),
           d(0, s.max, "rgba(6,8,18,.75)", 17),
-          d(0, h, n.up !== void 0 && Math.abs(h - s.rel) < 0.03 ? te : "#fff", 9),
-          d(s.rel - 0.03, s.rel + 0.03, te, 17),
+          d(0, h, n.up !== void 0 && Math.abs(h - s.rel) < gw ? te : "#fff", 9),
+          d(s.rel - gw, s.rel + gw, te, 17),
           (r.globalAlpha = 0.9),
-          d(s.rel - 0.03, s.rel + 0.03, te, 17));
+          d(s.rel - gw, s.rel + gw, te, 17));
         let p = u(h);
         ((r.strokeStyle = "#fff"),
           (r.lineWidth = 4 * o),
@@ -29270,9 +29328,14 @@ void main() {
         } else
           a
             ? (p("pass", "패스 줘", 62, [c, u], te), p("burst", "가속", 42, h(148, 150), Nt))
-            : (p("shoot", o.state === "held" ? "블록" : "점프", 66, [c, u], Vt),
-              p("steal", "스틸", 52, h(152, 172), _e),
-              p("burst", "가속", 42, h(148, 122), Nt));
+            : o.state === "held"
+              ? (p("shoot", "블록", 66, [c, u], Vt),
+                p("steal", "스틸", 46, h(146, 186), _e),
+                p("slide", "슬라이드", 43, h(146, 150), _e),
+                p("hands", "손 들기", 43, h(146, 114), _e),
+                p("djump", "점프", 43, h(146, 78), _e),
+                p("burst", "가속", 40, h(236, 140), Nt))
+              : (p("shoot", "점프", 66, [c, u], Vt), p("burst", "가속", 42, h(148, 150), Nt));
         return ((this.list = d), d);
       }
       hit(t, e) {
@@ -29331,7 +29394,8 @@ void main() {
           (t.steal = t.steal || !!n.steal || !!e.steal),
           e.burst && (t.burst = !0),
           e.pass && (t.pass = !0));
-        for (let s of ["cross", "legs", "spin", "step"]) e[s] && (t.move = s);
+        (n.hands || e.hands) && (t.hands = !0);
+        for (let s of ["cross", "legs", "spin", "step", "slide", "djump"]) e[s] && (t.move = s);
         return ((this.edge = {}), t);
       }
       draw(t, e, n) {
@@ -29389,7 +29453,7 @@ void main() {
           t.text("끝까지 밀면 달려요", a, c + R + 20 * r, (15 * r) / o, { al: "center", w: 600, c: "#cfd7ea" }));
         for (let x of this.list) {
           let g = this.held[x.id],
-            f = x.id === "burst" && n.bcd > 0 ? tt(n.bcd / 1.25) : 0;
+            f = x.id === "burst" && n.bcd > 0 ? tt(n.bcd / 1.25) : x.id === "slide" && n.scd > 0 ? tt(n.scd / 0.95) : 0;
           this.glow[x.id] = Math.max(g ? 0.8 : 0, (this.glow[x.id] || 0) * Math.exp(-e * 7));
           let y = this.glow[x.id],
             v = x.r > 60 * r,
@@ -29638,7 +29702,8 @@ void main() {
     ["Q, F, E", "크로스오버, 레그스루, 비하인드", _e],
     ["R, X", "스핀무브, 스텝백", _e],
     ["Tab", "짧게 확 치고 나가기", Nt],
-    ["F", "수비할 때 스틸", Vt],
+    ["수비 F, Space", "스틸, 블록", Vt],
+    ["수비 E, Q, C", "슬라이드, 손 들기(꾹), 점프", Vt],
     ["G", "3대3에서 패스. 공이 없을 때 누르면 달라고 해요", te],
   ];
   function Zg(i, t, e, n) {
@@ -29652,10 +29717,11 @@ void main() {
         ["크로스오버, 레그스루", "좌우로 수비를 흔들어요", _e],
         ["스핀무브, 스텝백", "돌아서 빠지거나, 물러나서 쏠 자리를 만들어요", _e],
         ["가속", "짧게 확 치고 나가요", Nt],
-        ["스틸, 블록", "수비할 때 나와요. 블록은 상대가 뜰 때 눌러요", Vt],
+        ["스틸, 블록", "수비할 때 나와요. 스틸은 공이 내려갈 때, 블록은 상대가 뜰 때 눌러요", Vt],
+        ["슬라이드, 손 들기, 점프", "옆으로 따라붙기, 꾹 눌러 슛 방해하기, 리바운드 잡기", Vt],
         ["패스", "3대3에서만. 미는 쪽 동료에게 줘요. 공이 없을 때 누르면 달라고 해요", te],
       ];
-    (n && o.splice(0, 9, ...sw),
+    (n && o.splice(0, 99, ...sw),
       i.text("조작 방법", r, 80 * s, 54, { al: "center", w: 900, skew: 1, glow: Vt }),
       o.forEach(([l, a, c], u) => {
         let h = (170 + u * 64) * s;
@@ -29689,6 +29755,9 @@ void main() {
       steal:
         "M7 13V6.500a1.500 1.500 0 0 1 3 0V11M10 10.500v-6a1.500 1.500 0 0 1 3 0v6M13 10.500v-5a1.500 1.500 0 0 1 3 0V12M16 9.500a1.500 1.500 0 0 1 3 0V14c0 4.500-2.500 7-6.500 7-3 0-4.700-1.500-6-4L4 13.200a1.500 1.500 0 0 1 2.500-1.600L7 13",
       pick: "f:M4 7h16l-8 11z",
+      slide: "M3 8h12M11 4l4 4-4 4M21 16H9M13 12l-4 4 4 4",
+      hands: "M6 21V9M18 21V9M3 12V6M6 10V3M9 12V5M15 12V5M18 10V3M21 12V6M3 12c0 2 1.200 3 3 3s3-1 3-3M15 12c0 2 1.200 3 3 3s3-1 3-3",
+      djump: "M12 16V4M7 9l5-5 5 5M5 20h14",
     },
     icoP = {},
     drawPic = new Map();
@@ -35187,6 +35256,8 @@ void main(){ float age=vI.x,k=vI.z; vec2 q=vQ; vec3 w=vW*vec3(11.,7.,11.)+vec3(v
       "fake",
       "bst",
       "bcd",
+      "hu",
+      "scd",
       "an",
     ],
     N1 = ["made", "tried", "dunks", "blocks", "steals", "ankles", "reb"],
@@ -35218,6 +35289,8 @@ void main(){ float age=vI.x,k=vI.z; vec2 q=vQ; vec3 w=vW*vec3(11.,7.,11.)+vec3(v
         ...Object.keys(Fn),
         ...Object.keys(Ve),
         ...Object.keys(Pn),
+        "slide",
+        "djump",
       ]),
     ],
     Vl = new Map(H1.map((i, t) => [i, t])),
@@ -35319,7 +35392,7 @@ void main(){ float age=vI.x,k=vI.z; vec2 q=vQ; vec3 w=vW*vec3(11.,7.,11.)+vec3(v
       dunk: (i) => Pn[i.kind] && i.tj > 0 && i.tc > i.tj,
       down: (i) => i.T > 0,
       jump: (i) => i.n,
-      reach: (i) => i.n === "steal",
+      reach: (i) => i.n === "steal" || i.n === "slide",
       catch: (i) => i.n,
       pass: (i) => Rs(i.to),
       pump: () => 1,
@@ -35429,7 +35502,8 @@ void main(){ float age=vI.x,k=vI.z; vec2 q=vQ; vec3 w=vW*vec3(11.,7.,11.)+vec3(v
         (i.steal ? 4 : 0) |
         (i.burst ? 8 : 0) |
         (i.pass ? 16 : 0) |
-        ((i.move ? ou.indexOf(i.move) + 1 : 0) << 5),
+        ((i.move ? ou.indexOf(i.move) + 1 : 0) << 5) |
+        (i.hands ? 1024 : 0),
     ],
     Jl = (i) => {
       let t = Nn();
@@ -35445,7 +35519,8 @@ void main(){ float age=vI.x,k=vI.z; vec2 q=vQ; vec3 w=vW*vec3(11.,7.,11.)+vec3(v
         (t.steal = !!(s & 4)),
         (t.burst = !!(s & 8)),
         (t.pass = !!(s & 16)),
-        (t.move = ou[(s >> 5) - 1] || null),
+        (t.move = ou[((s >> 5) & 31) - 1] || null),
+        (t.hands = !!(s & 1024)),
         t
       );
     };
@@ -35614,6 +35689,8 @@ void main(){ float age=vI.x,k=vI.z; vec2 q=vQ; vec3 w=vW*vec3(11.,7.,11.)+vec3(v
           ? ((e.react += s),
             e.react > 0.2 + 0.1 * e.lazy && !e.did && ((e.did = 1), l() < (w ? 0.42 : 0.22) && ((r.shoot = !0), (e.up = 0.05))))
           : ((e.react = 0), (e.did = 0), (e.lazy = l())),
+        w && k && k.cat === "shot" && U < 1.9 && e.lazy < 0.45 && !t.act && (r.hands = !0),
+        w && A > 1.25 && A < 3 && t.lag > 0.05 && !(t.scd > 0) && !t.act && l() < s * 1.6 && (r.move = "slide"),
         w && U < 1.5 && e.jab <= 0 && lp(i, t) > 0.16 && l() < s * 2.2 && ((e.jab = 1.4 + l()), (r.steal = !0)),
         r
       );
@@ -35772,7 +35849,7 @@ void main(){ float age=vI.x,k=vI.z; vec2 q=vQ; vec3 w=vW*vec3(11.,7.,11.)+vec3(v
           t.st && W1(e, t.st),
           Array.isArray(t.i) &&
             t.i.forEach((a, c) => {
-              c < this.n && Array.isArray(a) && a.length === 3 && (this.others[c] = [a[0], a[1], (a[2] | 0) & 7]);
+              c < this.n && Array.isArray(a) && a.length === 3 && (this.others[c] = [a[0], a[1], (a[2] | 0) & 1031]);
             }));
         let s = t.a && go(t.a[this.me]) ? t.a[this.me] : 0;
         this.ready || ((this.ready = !0), (this.k = Math.max(this.k, s)));
@@ -37831,7 +37908,8 @@ varying vec3 gN,gV;`,
           ((nt = "pause"), (fe = 0), ts.clear());
           return;
         }
-        (Wl[t] && (tn.move = Wl[t]), t === "Space" && (tn.shoot = !0), t === "KeyG" && (tn.pass = !0), t === "Tab" && (tn.burst = !0));
+        let df = !(ot.ball.state === "held" && ot.players[ot.ball.owner].tm === ot.players[mn].tm);
+        (df ? (t === "KeyE" ? (tn.move = "slide") : t === "KeyC" && (tn.move = "djump")) : Wl[t] && (tn.move = Wl[t]), t === "Space" && (tn.shoot = !0), t === "KeyG" && (tn.pass = !0), t === "Tab" && (tn.burst = !0));
         return;
       }
       if (nt === "select") {
@@ -38055,6 +38133,7 @@ varying vec3 gN,gV;`,
     } else i.want = qe || xt ? null : n.g > 0 && !["jumper", "pump"].includes(n.k) ? n.k : null;
     return (
       (i.steal = t("KeyF")),
+      (i.hands = !!xt && t("KeyQ")),
       (i.move = tn.move),
       (i.oop = tn.oop),
       (i.pump = tn.pump),
@@ -38341,6 +38420,9 @@ varying vec3 gN,gV;`,
           break;
         case "fence":
           ct.fence(i.v);
+          break;
+        case "slide":
+          (ct.squeak(), t && ct.whoosh(0.4));
           break;
         case "swipe":
           ct.swipe();
@@ -38908,6 +38990,9 @@ varying vec3 gN,gV;`,
           a: r ? 1 : 0.7,
         });
     }
+    // 키보드로 할 때는 지금 쓸 수 있는 수비 키를 아래에 보여 준다
+    nt === "play" && (!qe || Z.kb) && ot.phase === "live" && ot.ball.state === "held" && ot.players[ot.ball.owner].tm !== ot.players[mn].tm &&
+      Z.text("F 스틸    Space 블록    E 슬라이드    Q 손 들기(꾹)    C 점프", Z.w / 2, Z.h - 34 * Z.k, 21, { al: "center", w: 700, c: "#d5e6f7" });
     (xt.quiet && Z.text("친구의 신호를 기다리는 중", Z.w / 2, 140 * Z.k, 25, { al: "center", c: Nt }),
       ot.phase === "live" && ot.needClear && ot.players[ot.off].tm === ot.players[mn].tm && Z.hint("먼저 3점 선 밖으로 나가야 해요", Nt));
   }

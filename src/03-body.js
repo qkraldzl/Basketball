@@ -1275,7 +1275,7 @@
           ((y.aR = [j(y.aR[0], 0.02, H), j(y.aR[1], 0.59, H), j(y.aR[2], 0.1, H)]),
             (y.epR[3] = 1 - H),
             (y.gR = [j(0.4, 0.08, H)]),
-            (y.aL = [j(y.aL[0], 0.34, H), j(y.aL[1], -0.06, H), j(y.aL[2], 0.26, H)]),
+            (y.aL = a.n === "jump" ? [j(y.aL[0], 0.06, H), j(y.aL[1], 0.57, H), j(y.aL[2], 0.14, H)] : [j(y.aL[0], 0.34, H), j(y.aL[1], -0.06, H), j(y.aL[2], 0.26, H)]),
             (y.epL[3] = 1 - H),
             (b = o),
             (w = 0.12));
@@ -1321,6 +1321,20 @@
               (y["ep" + L][3] *= 1 - P),
               (y["f" + L][0] *= 1 + 0.7 * P),
               (y["g" + L] = [0.12]));
+          if (e.hu > 0) {
+            let q = e.hu * e.hu * (3 - 2 * e.hu);
+            ((y.P[1] += 0.05 * q), (y.pr[0] -= 0.12 * q), (y.cr[0] -= 0.05 * q));
+            for (let L of ["L", "R"])
+              ((y["a" + L] = y["a" + L].map((z, O) => j(z, [0.13, 0.53 + 0.02 * Math.sin(r * 7 + (L === "L" ? 0 : 2)), 0.17][O], q))),
+                (y["g" + L] = [0.06]),
+                (y["w" + L] = [j(y["w" + L][0], -0.15, q)]));
+          }
+          if (a && a.n === "slide") {
+            let q = Math.sin(tt(a.t / a.T) * cn),
+              sd = Math.sign(a.fx * h - a.fz * d) || 1;
+            ((y.P[1] -= 0.09 * q), (y.pr[0] += 0.08 * q), (y.pr[2] -= sd * 0.1 * q), (y.fL[0] += 0.09 * q), (y.fR[0] -= 0.09 * q));
+            for (let L of ["L", "R"]) y["a" + L] = y["a" + L].map((z, O) => j(z, [0.5, -0.02, 0.2][O], q));
+          }
           if (a && a.n === "steal") {
             let L = this.local(e, o.x, o.y, o.z).x > 0 ? "L" : "R",
               z = Math.sin(tt(a.t / 0.34) * cn);

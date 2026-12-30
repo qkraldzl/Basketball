@@ -163,6 +163,8 @@
           ? ((e.react += s),
             e.react > 0.2 + 0.1 * e.lazy && !e.did && ((e.did = 1), l() < (w ? 0.42 : 0.22) && ((r.shoot = !0), (e.up = 0.05))))
           : ((e.react = 0), (e.did = 0), (e.lazy = l())),
+        w && k && k.cat === "shot" && U < 1.9 && e.lazy < 0.45 && !t.act && (r.hands = !0),
+        w && A > 1.25 && A < 3 && t.lag > 0.05 && !(t.scd > 0) && !t.act && l() < s * 1.6 && (r.move = "slide"),
         w && U < 1.5 && e.jab <= 0 && lp(i, t) > 0.16 && l() < s * 2.2 && ((e.jab = 1.4 + l()), (r.steal = !0)),
         r
       );
@@ -321,7 +323,7 @@
           t.st && W1(e, t.st),
           Array.isArray(t.i) &&
             t.i.forEach((a, c) => {
-              c < this.n && Array.isArray(a) && a.length === 3 && (this.others[c] = [a[0], a[1], (a[2] | 0) & 7]);
+              c < this.n && Array.isArray(a) && a.length === 3 && (this.others[c] = [a[0], a[1], (a[2] | 0) & 1031]);
             }));
         let s = t.a && go(t.a[this.me]) ? t.a[this.me] : 0;
         this.ready || ((this.ready = !0), (this.k = Math.max(this.k, s)));
