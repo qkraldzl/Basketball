@@ -282,7 +282,7 @@ varying vec3 vR,vRN;` + a,
     for (let h of [0, 1]) {
       let d = 512 + h * 1024;
       (r.save(), r.translate(d, c(1.392)), r.scale(l / a, 1), (r.font = "900 50px Arial,Helvetica,sans-serif"), r.fillText(t.split("").join(" "), 0, 0), r.restore());
-      (r.save(), r.translate(d, c(1.262)), r.scale((l / a) * 0.84, 1.06), (r.font = "900 246px Arial,Helvetica,sans-serif"), r.fillText(i, 0, 8), r.restore());
+      (r.save(), r.translate(d, c(1.262)), r.scale((l / a) * 0.84, 1.06), (r.font = "900 246px Arial,Helvetica,sans-serif"), (r.lineJoin = "round"), (r.strokeStyle = e.trim), (r.lineWidth = 24), r.strokeText(i, 0, 8), (r.strokeStyle = e.base), (r.lineWidth = 9), r.strokeText(i, 0, 8), r.fillText(i, 0, 8), r.restore());
       ((r.fillStyle = e.trim), r.fillRect(d - 0.056 * l, c(1.128), 0.112 * l, 7));
       ((r.fillStyle = "#ff7731"), r.fillRect(d - 0.014 * l, c(h ? 1.468 : 1.449), 0.028 * l, 15), (r.fillStyle = e.ink));
     }
@@ -309,7 +309,7 @@ varying vec3 vR,vRN;` + a,
       {
         uni: { ...e, uSl: { value: t(i.slc || i.trim) }, uKit: { value: t(i.slc || i.base) }, uWr: { value: t(i.wrist || "#fff") }, uFace: { value: i.face }, uTn: { value: i.tone }, uLg: { value: t(i.lc || "#17233c") }, uTr: { value: t(i.trim) }, uBs: { value: t(i.base) } },
         vp: "\nattribute vec4 aC,aK; varying vec4 vC; varying vec3 vK; varying vec2 vUa;\n" + EXV.replace("e0.xyz*uE[0]+", ""),
-        sway: " vC=aC; vK=aK.xyz; vUa=uv; transformed=lidS(transformed+exprS());",
+        sway: " vC=aC; vK=aK.xyz; vUa=uv; transformed=lidS(transformed+exprS());\n // 옷에 덮인 살은 안으로 조금 넣어 옷을 뚫고 나오지 않게 한다\n { float ax=abs(position.x), hq=length((vec2(ax,min(position.y,1.455))-vec2(.264,1.408))/vec2(.099,.128)), nq=length((position-vec3(0.,1.545,.028))/vec3(.100,.125,.13)); float j=smoothstep(1.04,1.20,min(hq,nq))*step(ax,.235)*smoothstep(.96,1.02,position.y)*(1.-smoothstep(1.50,1.56,position.y)); float th=smoothstep(.585,.67,position.y)*(1.-smoothstep(.90,1.0,position.y))*step(ax,.24); transformed-=normal*(.013*j+.020*th); }",
         pars: "\nuniform vec3 uSl,uKit,uWr,uTn,uLg,uTr,uBs; uniform float uWet; uniform sampler2D uFace; varying vec4 vC; varying vec3 vK; varying vec2 vUa; float slv=0.,sfd=0.,hr=0.,det=0.,lip=0.,oil=0.; uniform vec2 uEp[16];\nvoid eyeCut(){ if(vR.z<.08||abs(vR.y-1.638)>.014||abs(vR.x)>.045) return; vec2 p=vec2(abs(vR.x),vR.y),a=uEp[15]; bool in1=false; for(int i=0;i<16;i++){ vec2 b=uEp[i]; if((b.y>p.y)!=(a.y>p.y)&&p.x<(a.x-b.x)*(p.y-b.y)/(a.y-b.y)+b.x) in1=!in1; a=b; } if(in1) discard; }",
         // 얼굴과 손은 그림, 팔다리는 정점 색. 그림의 잔무늬를 모공과 주름의 높이로도 쓴다
         col: `eyeCut(); { vec3 vc=pow(vC.rgb,vec3(2.2)); float at=smoothstep(.35,.65,vK.x); hr=clamp(vK.y*4.25,0.,1.);
@@ -319,8 +319,7 @@ varying vec3 vR,vRN;` + a,
  float side=${i.sleeve === "L" ? "1." : "-1."}*vR.x; slv=${i.sleeve ? "smoothstep(.372,.375,side)*(1.-smoothstep(.626,.630,side))*step(.95,vR.y)" : "0."};
  diffuseColor.rgb*=uTn;
  float bd=1.-smoothstep(.35,.65,vK.x); float mot=vn(vR*vec3(14.,14.,14.))*.6+vn(vR*46.)*.4; diffuseColor.rgb*=mix(1.,.90+.20*mot,bd); diffuseColor.r*=1.+.05*bd*(vn(vR*22.+7.)-.5);
- float nq=length((vR-vec3(0.,1.552,.012))/vec3(.092,.076,.125)); float ins=smoothstep(1.,1.02,nq)*step(1.36,vR.y)*(1.-smoothstep(.115,.125,abs(vR.x)))*step(vR.y,1.545); { float hq=length((vec2(abs(vR.x),min(vR.y,1.455))-vec2(.264,1.408))/vec2(.099,.128)); ins=max(ins,step(1.06,hq)*step(1.,nq)*step(abs(vR.x),.195)*step(1.02,vR.y)*step(vR.y,1.50)); } vec3 inc=mix(uBs,uTr,max(1.-smoothstep(1.150,1.165,nq),1.-smoothstep(.97,1.,length((vR.xy-vec2(0.,1.545))/vec2(.088,vRN.z<0.?.056:.112)))));
- oil=at_oil(vR); sfd=1.-smoothstep(.5,1.8,length(fwidth(vR))*2600.); vec3 kit=uSl*(.82+.18*sin(vR.x*2600.)*sfd); diffuseColor.rgb=mix(diffuseColor.rgb,kit*.72,slv); diffuseColor.rgb=mix(diffuseColor.rgb,inc*.95,ins); slv=max(slv,ins);
+ oil=at_oil(vR); sfd=1.-smoothstep(.5,1.8,length(fwidth(vR))*2600.); vec3 kit=uSl*(.82+.18*sin(vR.x*2600.)*sfd); diffuseColor.rgb=mix(diffuseColor.rgb,kit*.72,slv);
  ${i.wrist ? "{ float wb=smoothstep(.590,.592,vR.x)*(1.-smoothstep(.634,.636,vR.x))*step(.95,vR.y); float sh=sqrt(max(0.,1.-pow((abs(vR.x)-.613)/.023,2.))); diffuseColor.rgb=mix(diffuseColor.rgb,uWr*(.40+.32*sh)*(.86+.14*sin(vR.x*3600.)*sfd),wb); slv=max(slv,wb); }" : ""}
  ${i.leg ? `{ float lb=smoothstep(.02,.03,${i.leg}.*vR.x)*(1.-smoothstep(.688,.69,vR.y))*smoothstep(.262,.264,vR.y); vec3 lk=mix(uLg*(.8+.2*sin(vR.y*2200.)*sfd),uTr,smoothstep(.322,.323,vR.y)*(1.-smoothstep(.332,.333,vR.y))); diffuseColor.rgb=mix(diffuseColor.rgb,lk,lb); slv=max(slv,lb); }` : ""}`,
         rough:
@@ -348,7 +347,7 @@ float at_oil(vec3 p){ float a=smoothstep(.030,.004,length((p-vec3(0.,1.622,.115)
     let sway = (k, c) =>
         ` {float k=${k}; transformed+=(uSway+vec3(sin(uT*9.+position.y*22.+position.x*14.),0.,cos(uT*8.+position.y*19.))*.10*length(uSway.xz))*k*${c};}`,
       o =
-        "float wf=1.-smoothstep(.5,1.8,length(fwidth(vR))*2400.); float weave=sin(vR.x*2400.)*sin(vR.y*2400.)*wf; float fd=vn(vec3(normalize(vR.xz+1e-4)*2.4,vR.y*7.).xzy)*.5+vn(vec3(vR.x*26.,vR.y*9.,vR.z*26.))*.5;",
+        "float wf=1.-smoothstep(.5,1.8,length(fwidth(vR))*2400.); float weave=sin(vR.x*2400.)*sin(vR.y*2400.)*wf; float fd=vn(vec3(normalize(vR.xz+1e-4)*2.4,vR.y*7.).xzy)*.5+vn(vec3(vR.x*26.,vR.y*9.,vR.z*26.))*.5; vec3 fq=vec3(vR.x*11.+vR.y*7.*clamp(vR.x*14.,-1.,1.),vR.y*5.-sqrt(vR.x*vR.x+.0012)*6.,vR.z*11.); float fa=vn(fq+vn(fq*.6)*1.6), fb=vn(fq*2.3+9.); float fold=pow(1.-abs(2.*fa-1.),2.)*.7+pow(1.-abs(2.*fb-1.),2.)*.3;",
       cloth = () =>
         new Je({
           color: "#fff",
@@ -367,15 +366,14 @@ float at_oil(vec3 p){ float a=smoothstep(.030,.004,length((p-vec3(0.,1.622,.115)
         vp: "\nattribute vec3 _rest;",
         pars: "\nuniform vec3 uA,uB; uniform sampler2D uTex;",
         sway: " vR=_rest;" + sway("smoothstep(1.00,1.10,position.y)*(1.-smoothstep(1.16,1.36,position.y))", ".22"),
-        col: `float ax=abs(vR.x); float hole=length((vec2(ax,min(vR.y,1.455))-vec2(.264,1.408))/vec2(.099,.128)); float nk=length((vR-vec3(0.,1.552,.012))/vec3(.092,.076,.125)); float cut=min(hole,nk); if(cut<1.) discard; ${o}
- float trim=max(1.-smoothstep(1.150,1.165,nk),1.-smoothstep(1.105,1.118,hole)); float seam=1.-smoothstep(.0,.010,min(abs(nk-1.175),abs(hole-1.128)));
- float tongue=1.-smoothstep(.97,1.,length((vR.xy-vec2(0.,1.545))/vec2(.088,vRN.z<0.?.056:.112)));
+        col: `float ax=abs(vR.x); float hole=length((vec2(ax,min(vR.y,1.455))-vec2(.264,1.408))/vec2(.099,.128)); float nk=length((vR-vec3(0.,1.545,.028))/vec3(.100,.125,.13)); float cut=min(hole,nk); if(cut<1.||vR.y<.985) discard; ${o}
+ float trim=1.-smoothstep(1.105,1.118,cut); float rib=1.-smoothstep(.0,.012,abs(cut-1.055)); float seam=1.-smoothstep(.0,.010,abs(cut-1.135));
  float pw=mix(.074,.022,smoothstep(1.03,1.34,vR.y)); float pd=abs(vR.z+.006); float pan=(1.-smoothstep(pw,pw+.003,pd))*step(.10,ax)*step(vR.y,1.30); float pip=(1.-smoothstep(.0025,.004,abs(pd-pw-.011)))*step(.10,ax)*step(vR.y,1.30);
- vec3 c=mix(uA,uB,max(max(trim,tongue),max(pan,pip))); c*=1.-.28*seam;
+ vec3 c=mix(uA,uB,max(trim,max(pan,pip))); c=mix(c,uA,rib*.8); c*=1.-.28*seam;
  vec2 tu=vec2((vR.x+.42)/.84,vR.y/1.85); if(vRN.z<0.) tu.x=.5+(1.-tu.x)*.5; else tu.x*=.5; vec4 k=texture2D(uTex,vec2(tu.x,1.-tu.y)); k.a*=(1.-trim)*(1.-max(pan,pip)); c=mix(c,k.rgb,k.a);
  // 구멍 뚫린 경기복 원단: 가까이서만 보이는 작은 구멍
- vec2 ms=vR.xy*vec2(430.,430.); ms.x+=.5*mod(floor(ms.y),2.); vec2 mq=fract(ms)-.5; float mf=1.-smoothstep(.25,.9,max(fwidth(vR.x),fwidth(vR.y))*430.); float eye=smoothstep(.30,.18,length(mq))*mf*(1.-trim)*(1.-k.a*.9)*step(.35,abs(vRN.z)); diffuseColor.rgb=c*(.92+.08*weave)*(.90+.16*fd)*(1.-.42*eye);`,
-        nor: "normal=bumpN(normal,fd*.0018+weave*.00010-eye*.0004+k.a*.0006+trim*.0008);",
+ vec2 ms=vR.xy*vec2(430.,430.); ms.x+=.5*mod(floor(ms.y),2.); vec2 mq=fract(ms)-.5; float mf=1.-smoothstep(.25,.9,max(fwidth(vR.x),fwidth(vR.y))*430.); float eye=smoothstep(.30,.18,length(mq))*mf*(1.-trim)*(1.-k.a*.9)*step(.35,abs(vRN.z)); diffuseColor.rgb=c*(.92+.08*weave)*(.90+.16*fd)*(1.-.42*eye); float fw=.35+.65*smoothstep(1.30,1.06,vR.y); diffuseColor.rgb*=1.+(fold-.35)*.16*fw;`,
+        nor: "normal=bumpN(normal,fd*.0018+fold*.0052*fw+weave*.00010-eye*.0004+k.a*.0006+trim*.0008);",
         rough: "roughnessFactor=mix(roughnessFactor,.46,k.a);",
       })),
       (s.shorts = po(cloth(), {
@@ -383,11 +381,11 @@ float at_oil(vec3 p){ float a=smoothstep(.030,.004,length((p-vec3(0.,1.622,.115)
         vp: "\nattribute vec3 _rest;",
         pars: "\nuniform vec3 uA,uB;",
         sway:
-          " vR=_rest;" +
+          " vR=_rest; transformed+=normal*(.0075*smoothstep(.955,.985,_rest.y));" +
           sway("smoothstep(.86,.585,_rest.y)*smoothstep(.03,.12,length(position.xz-vec2(sign(position.x)*.11,0.)))", ".95"),
         col: `${o} float ax=abs(vR.x); float hem=1.-smoothstep(.606,.608,vR.y); float wb=smoothstep(.988,.990,vR.y); float sd=(1.-smoothstep(.030,.033,abs(vR.z+.004)-.16*max(0.,.80-vR.y)))*step(.13,ax)*(1.-wb); float hem2=smoothstep(.617,.619,vR.y)*(1.-smoothstep(.642,.644,vR.y)); vec3 c=mix(uA,uB,max(max(hem,hem2),max(sd,wb))); float pang=atan(vR.x-sign(vR.x)*.10,vR.z); float ple=sin(pang*13.+vR.y*2.)*.5+.5; c*=mix(1.,.86+.20*ple,(1.-wb)*smoothstep(.99,.90,vR.y)); float el=sin(atan(vR.x,vR.z)*150.)*wb*(1.-smoothstep(.4,1.5,length(fwidth(vR))*700.));
- float cord=0.; diffuseColor.rgb=c*(.92+.08*weave)*(.88+.20*fd)*(1.+.14*el);`,
-        nor: "normal=bumpN(normal,fd*.0024+weave*.00010+el*.0005+ple*.0016*(1.-wb)+hem*.0006);",
+ float cord=0.; diffuseColor.rgb=c*(.92+.08*weave)*(.88+.20*fd)*(1.+.14*el)*(1.+(fold-.35)*.14*(1.-wb));`,
+        nor: "normal=bumpN(normal,fd*.0024+fold*.0046*(1.-wb)+weave*.00010+el*.0005+ple*.0016*(1.-wb)+hem*.0006);",
       })),
       (s.socks = po(new Ae({ color: "#cfd1d6", roughness: 0.92, envMapIntensity: 0.4 }), {
         uni: { ...e, uB: { value: t(i.trim) } },

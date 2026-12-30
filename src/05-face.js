@@ -216,37 +216,11 @@ vec3 exprS(){ return e0.xyz*uE[0]+e1.xyz*uE[1]+e2.xyz*uE[2]+e3.xyz*uE[3]+e4.xyz*
     },
     n1 = null;
   // 불러온 모델에는 살이 없다. 뼈대에 맞는 살을 만들어 끼운다
-  // 반바지: 두 통이 저마다 제 다리만 따라가고, 통도 조금 좁힌다(치마처럼 붙어 퍼지지 않게)
-  function fixShorts(root) {
-    let g = null, sk = null;
-    root.traverse((r) => { r.isSkinnedMesh && r.material.name === "shorts" && ((g = r.geometry), (sk = r.skeleton)); });
-    if (!g || g.userData.two) return;
-    g.userData.two = !0;
-    let P = g.attributes.position, I = g.attributes.skinIndex, W = g.attributes.skinWeight, E = g.attributes._rest,
-      iL = sk.bones.findIndex((b) => b.name === "upLegL"), iR = sk.bones.findIndex((b) => b.name === "upLegR"),
-      sw = new Float32Array(P.count * 4), pp2 = new Float32Array(P.count * 3);
-    for (let v = 0; v < P.count; v++) {
-      let x = P.getX(v), y = P.getY(v), z = P.getZ(v), wl = 0, wr = 0;
-      for (let k = 0; k < 4; k++) { let b = I.getComponent(v, k), w = W.getComponent(v, k); sw[v * 4 + k] = w; b === iL ? (wl += w) : b === iR && (wr += w); }
-      let s = wl >= wr ? 1 : -1, t = V(0.80, 0.70, y), own = s > 0 ? iL : iR, oth = s > 0 ? iR : iL, mv = 0, slot = -1;
-      for (let k = 0; k < 4; k++) { let b = I.getComponent(v, k); b === own && slot < 0 && (slot = k); if (b === oth) { mv += sw[v * 4 + k] * t; sw[v * 4 + k] *= 1 - t; } }
-      slot >= 0 ? (sw[v * 4 + slot] += mv) : (sw[v * 4] += mv);
-      let q = V(0.88, 0.62, y), cx = s * 0.106, cz = 0.014;
-      x = cx + (x - cx) * (1 - 0.13 * q);
-      z = cz + (z - cz) * (1 - 0.13 * q);
-      x * s < 0.010 * t && (x = s * 0.010 * t);
-      (pp2[v * 3] = x), (pp2[v * 3 + 1] = y), (pp2[v * 3 + 2] = z);
-    }
-    g.setAttribute("skinWeight", new se(sw, 4));
-    g.setAttribute("position", new se(pp2, 3));
-    g.boundingBox = g.boundingSphere = null;
-  }
   function addSkin(root) {
     let o = null;
     root.traverse((r) => {
       r.isSkinnedMesh && !o && (o = r);
     });
-    fixShorts(root);
     let m = new Ae();
     m.name = "skin";
     let s = new Ns(bodyGeo(0), m);
