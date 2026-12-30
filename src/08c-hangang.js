@@ -157,7 +157,7 @@ void main(){ vec3 d=normalize(vD); float hz=max(1e-4,length(d.xz)), te=d.y/hz, a
     return m;
   }
   function riverCourt(i, t, e) {
-    let [n, s] = x1(e, { fog: new vr("#c98a72", 0.0004), envK: 0.42, people: 0, rain: 0, river: 1, look: 2 }),
+    let [n, s] = x1(e, { fog: new vr("#c98a72", 0.0004), envK: 0.8, people: 0, rain: 0, river: 1, look: 2 }),
       r = gs(515),
       o = new yu(n),
       low = t.low,
@@ -177,10 +177,14 @@ void main(){ vec3 d=normalize(vD); float hz=max(1e-4,length(d.xz)), te=d.y/hz, a
     sun.shadow.bias = -2.8e-4;
     sun.shadow.normalBias = 0.014;
     n.add(sun, sun.target);
-    n.add(new Mr("#fff3fa", "#c1b1ae", 1.05));
+    n.add(new Mr("#ffeef0", "#c1a596", 0.85));
     let fill = new gl("#ffd9bd", 1.25);
     fill.position.set(5, 6, 9);
     n.add(fill);
+    // 해를 등진 선수의 윤곽을 살리는 노을빛
+    let edge = new gl("#ff9a4e", 1.5);
+    edge.position.set(7, 3.2, -8);
+    n.add(edge);
     // 골대. 기둥은 공과 선수가 부딪히는 자리(lt.poleZ)에 맞춘다
     let pz = lt.poleZ - 0.16;
     BX("metal", 0, 1.72, pz, 0.21, 3.44, 0.22);
