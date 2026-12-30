@@ -2224,7 +2224,7 @@
     if (e.y < s) {
       if (((e.y = s), e.vy < 0)) {
         let x = -e.vy;
-        ((e.vy = x > 0.5 ? x * 0.74 : 0), (e.vx *= 0.93), (e.vz *= 0.93), x > 0.7 && jt(i, "bounce", { x: e.x, z: e.z, v: x / 5 }));
+        ((e.fl = 1), (e.vy = x > 0.5 ? x * 0.74 : 0), (e.vx *= 0.93), (e.vz *= 0.93), x > 0.7 && jt(i, "bounce", { x: e.x, z: e.z, v: x / 5 }));
       }
       e.shot &&
         ((e.shot.touched = !0),
@@ -2334,28 +2334,31 @@
       s.act && (s.act.n === "block" || (s.act.n === "jump" && s.y > 0.05)) ? (s.act.used = !0) : hi(s, { cat: "catch", n: "catch" }),
       jt(i, "pickup", { p: s.i, turnover: r, reb: o, cut: l }));
   }
+  // 혼자 연습할 때: 들어가든 빗나가든 바닥에 한 번 튀기면 바로 손으로 돌아온다
   function WM(i) {
     let t = i.ball,
       e = i.players[0];
     if (!i.solo || !i.free || i.mode || i.phase !== "live" || t.state !== "air" || (e.act && e.act.cat === "dunk")) {
-      ((i.ret = 0), (i.again = !1));
+      ((i.ret = 0), (i.again = !1), t.state !== "air" && (t.fl = 0));
       return;
     }
-    let n = t.shot && !t.shot.done && !t.shot.dead,
-      s = ne(t.x - e.x, t.z - e.z),
-      r = ne(e.vx, e.vz);
-    if (n) {
+    if (t.shot && !t.shot.done && !t.shot.dead) {
       i.ret = 0;
       return;
     }
     i.ret = (i.ret || 0) + Jt;
-    let o = t.shot && t.shot.done;
-    if (i.ret < (i.again ? 0 : o ? (r > 0.8 ? 0.55 : 1.25) : s > 3.5 ? 1.5 : 2.4) || t.y > 2.2) return;
-    let l = tt(0.38 + s * 0.055, 0.42, 0.95),
-      a = e.x + e.vx * l * 0.8,
-      c = e.z + e.vz * l * 0.8;
-    (Object.assign(t, { vx: (a - t.x) / l, vz: (c - t.z) / l, vy: (1.25 - t.y) / l + (9.8 * l) / 2, shot: null, net: 0, last: -1, ago: 1 }),
-      (i.ret = -l - 0.45),
+    if (i.again && i.ret < 0) {
+      // 돌아오는 동안 사람이 움직이면 따라간다
+      let T = -i.ret - 0.25;
+      T > 0.06 && ((t.vx = (e.x - t.x) / T), (t.vz = (e.z - t.z) / T));
+      return;
+    }
+    // 바닥에 닿지 않고 어딘가에 걸리면 1.5초 뒤에 돌아온다
+    if (i.ret < (i.again || t.fl ? 0 : 1.5)) return;
+    let s = ne(t.x - e.x, t.z - e.z),
+      l = tt(0.3 + s * 0.045, 0.34, 0.8);
+    (Object.assign(t, { vx: (e.x - t.x) / l, vz: (e.z - t.z) / l, vy: (1.25 - t.y) / l + (9.8 * l) / 2, shot: null, net: 0, last: -1, ago: 1 }),
+      (i.ret = -l - 0.25),
       (i.again = !0),
       jt(i, "passBack", {}));
   }
