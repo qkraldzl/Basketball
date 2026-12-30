@@ -308,16 +308,16 @@ varying vec3 vR,vRN;` + a,
       ),
       {
         uni: { ...e, uSl: { value: t(i.slc || i.trim) }, uKit: { value: t(i.slc || i.base) }, uWr: { value: t(i.wrist || "#fff") }, uFace: { value: i.face }, uTn: { value: i.tone }, uLg: { value: t(i.lc || "#17233c") }, uTr: { value: t(i.trim) }, uBs: { value: t(i.base) } },
-        vp: "\nattribute vec4 aC,aK; varying vec4 vC; varying vec3 vK; varying vec2 vUa;\n" + EXV,
-        sway: " vC=aC; vK=aK.xyz; vUa=uv; transformed+=exprS();",
-        pars: "\nuniform vec3 uSl,uKit,uWr,uTn,uLg,uTr,uBs; uniform float uWet; uniform sampler2D uFace; varying vec4 vC; varying vec3 vK; varying vec2 vUa; float slv=0.,sfd=0.,hr=0.,det=0.,lip=0.,oil=0.;",
+        vp: "\nattribute vec4 aC,aK; varying vec4 vC; varying vec3 vK; varying vec2 vUa;\n" + EXV.replace("e0.xyz*uE[0]+", ""),
+        sway: " vC=aC; vK=aK.xyz; vUa=uv; transformed=lidS(transformed+exprS());",
+        pars: "\nuniform vec3 uSl,uKit,uWr,uTn,uLg,uTr,uBs; uniform float uWet; uniform sampler2D uFace; varying vec4 vC; varying vec3 vK; varying vec2 vUa; float slv=0.,sfd=0.,hr=0.,det=0.,lip=0.,oil=0.; uniform vec2 uEp[16];\nvoid eyeCut(){ if(vR.z<.08||abs(vR.y-1.638)>.014||abs(vR.x)>.045) return; vec2 p=vec2(abs(vR.x),vR.y),a=uEp[15]; bool in1=false; for(int i=0;i<16;i++){ vec2 b=uEp[i]; if((b.y>p.y)!=(a.y>p.y)&&p.x<(a.x-b.x)*(p.y-b.y)/(a.y-b.y)+b.x) in1=!in1; a=b; } if(in1) discard; }",
         // 얼굴과 손은 그림, 팔다리는 정점 색. 그림의 잔무늬를 모공과 주름의 높이로도 쓴다
-        col: `{ vec3 vc=pow(vC.rgb,vec3(2.2)); float at=smoothstep(.35,.65,vK.x); hr=clamp(vK.y*4.25,0.,1.);
+        col: `eyeCut(); { vec3 vc=pow(vC.rgb,vec3(2.2)); float at=smoothstep(.35,.65,vK.x); hr=clamp(vK.y*4.25,0.,1.);
  vec3 fx=texture2D(uFace,vUa).rgb, fb=textureLod(uFace,vUa,3.2).rgb; const vec3 lw=vec3(.3,.59,.11); float l0=dot(fx,lw),l3=dot(fb,lw);
  det=clamp((l0-l3)/(l3+.012),-1.,1.)*at*(1.-smoothstep(.15,.6,hr)); lip=at*smoothstep(1.10,1.55,fb.r/max(.004,fb.g)-.35)*smoothstep(.024,.018,abs(vR.x))*smoothstep(.013,.009,abs(vR.y-1.579))*step(.09,vR.z);
  diffuseColor.rgb=mix(vc,fx,at); float al=dot(diffuseColor.rgb,lw); diffuseColor.rgb*=mix(.88,.66,smoothstep(.10,.42,al)); }
  float side=${i.sleeve === "L" ? "1." : "-1."}*vR.x; slv=${i.sleeve ? "smoothstep(.372,.375,side)*(1.-smoothstep(.626,.630,side))*step(.95,vR.y)" : "0."};
- diffuseColor.rgb*=uTn; if(vR.y>1.562-mix(.80,.30,step(.01,vR.z))*(vR.z-.01)&&abs(vR.x)<.13) discard;
+ diffuseColor.rgb*=uTn;
  float bd=1.-smoothstep(.35,.65,vK.x); float mot=vn(vR*vec3(14.,14.,14.))*.6+vn(vR*46.)*.4; diffuseColor.rgb*=mix(1.,.90+.20*mot,bd); diffuseColor.r*=1.+.05*bd*(vn(vR*22.+7.)-.5);
  float nq=length((vR-vec3(0.,1.552,.012))/vec3(.092,.076,.125)); float ins=smoothstep(1.,1.02,nq)*step(1.36,vR.y)*(1.-smoothstep(.115,.125,abs(vR.x)))*step(vR.y,1.545); { float hq=length((vec2(abs(vR.x),min(vR.y,1.455))-vec2(.264,1.408))/vec2(.099,.128)); ins=max(ins,step(1.06,hq)*step(1.,nq)*step(abs(vR.x),.195)*step(1.02,vR.y)*step(vR.y,1.50)); } vec3 inc=mix(uBs,uTr,max(1.-smoothstep(1.150,1.165,nq),1.-smoothstep(.97,1.,length((vR.xy-vec2(0.,1.545))/vec2(.088,vRN.z<0.?.056:.112)))));
  oil=at_oil(vR); sfd=1.-smoothstep(.5,1.8,length(fwidth(vR))*2600.); vec3 kit=uSl*(.82+.18*sin(vR.x*2600.)*sfd); diffuseColor.rgb=mix(diffuseColor.rgb,kit*.72,slv); diffuseColor.rgb=mix(diffuseColor.rgb,inc*.95,ins); slv=max(slv,ins);
