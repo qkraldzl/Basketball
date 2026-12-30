@@ -1,3 +1,226 @@
+  // ---------------------------------------------------------------- RIMLINE 드리블 자세를 이 게임의 뼈대로 옮긴다
+  {
+    let P = uu.prototype,
+      KNOWN = { cross: "cross", legs: "legs", spin: "spin", inout: "cross", behind: "cross", shamgod: "cross" },
+      // 발 하나의 한 걸음: 딛고, 뒤꿈치를 들고, 무릎을 내밀고, 다시 딛는다
+      strideAt = (t, len, stance) => {
+        if (t < stance) return [(stance * 0.47 - t) * len, 0, 0.17 * rsm((t - stance * 0.716) / (stance * 0.284)), 1];
+        let r = (t - stance) / (1 - stance),
+          rise = Math.sin(cn * r),
+          arc = rsm((r - 0.11) / 0.81),
+          k = stance / 0.37;
+        return [
+          (rmx(-0.1961, 0.1739, arc) * k - 0.052 * Math.sin(2 * cn * r)) * len,
+          (0.177 + 0.098 * Math.cos((r - 0.24) * cn * 2)) * rise,
+          0.17 * (1 - r) + 0.78 * rise * (1 - rsm((r - 0.21) / 0.56)) - 0.125 * rise,
+          0,
+        ];
+      };
+    // 이 기술의 몸을 RIMLINE 표로 그릴 수 있는가
+    P.rimKind = (a, l) =>
+      a && a.cat === "move" && !["snatch", "stepcross", "halfspin", "jab", "hesiesc", "stutter"].includes(a.n) ? KNOWN[l.n] || "" : "";
+    P.rimRaw = function (t, dt, n, lx, lz) {
+      let R = (this.rm ||= { g: 0, st: 0, ss: 1, run: 0, side: 0, mv: 0, ax: 0, az: 0, tx: 0, tz: 1, h: t.hand }),
+        still = dt <= 0 && n === 0,
+        fresh = this.first,
+        time = this.time,
+        m = still ? { sp: 0, side: 0, run: 0, move: 0 } : rimMix(lx, lz),
+        k = (q) => (fresh ? 1 : 1 - Math.exp(-dt * q));
+      if (still) R = { ...R, run: 0, side: 0, mv: 0, ax: 0, az: 0, h: t.hand };
+      else {
+        R.ax += (lx / Math.max(4, n) - R.ax) * k(17);
+        R.az += (lz / Math.max(4, n) - R.az) * k(17);
+        R.mv += (m.move - R.mv) * k(17);
+        R.run += (m.run - R.run) * k(19);
+        R.side += (m.side - R.side) * k(21);
+        R.h += (t.hand - R.h) * k(17);
+        if (m.side > 0.05) {
+          let s = Math.sign(lx) || R.ss;
+          (s !== R.ss && ((R.ss = s), (R.st = 0)), (R.st = (R.st + (dt * Math.abs(lx)) / 1.007) % 1));
+        } else R.st = 0;
+      }
+      let len = n <= 5.3 ? RIM.strideSize(n, 1) : Math.min(3, 1.12 + 0.211 * n),
+        stance = rmx(0.37, 0.29, V(5, 7.5, n));
+      if (!still && m.run > 0.02) {
+        R.g = (R.g + dt * Math.min(2.95, n / len)) % 1;
+        R.tx += (lx / n - R.tx) * k(17);
+        R.tz += (lz / n - R.tz) * k(17);
+      }
+      let run = R.run,
+        sw = R.side,
+        lat = RIM.lateralAt(R.st, R.ss, 1.007),
+        rhythm = Math.cos((R.g - 0.106) * 2 * cn),
+        b = Math.abs(2 * rcl(t.dr || 0) - 1),
+        rise = 1 - (1 - b) ** 2,
+        side = t.hand,
+        turn = R.h,
+        y = 0.946 - 0.068 + 0.009 * Math.sin(time * 3.8) - 0.043 * R.mv + 0.041 * rise,
+        shift = R.ax * 0.097 + turn * 0.028,
+        twist = turn * 0.265,
+        pitch = 0.228 + R.az * 0.185,
+        bank = 0.2 * R.ax + 0.035 * side;
+      y = rmx(y, 0.791 + 0.044 * lat.bob + (rise - 0.5) * 0.029, sw);
+      shift = rmx(shift, R.ss * 0.022 + 0.024 * lat.bank, sw);
+      twist = rmx(twist, lat.turn + side * 0.087 + lat.bank * 0.075, sw);
+      pitch = rmx(pitch, 0.329 + 0.051 * (1 - rise), sw);
+      bank = rmx(bank, R.ss * (0.107 + 0.052 * lat.bank), sw);
+      y = rmx(y, 0.909 + 0.031 * Math.cos(4 * cn * (R.g - 0.435)), run);
+      pitch = rmx(pitch, 0.232 + 0.072 * R.tz + 0.1 * V(5, 8, n), run);
+      shift = rmx(shift, -0.039 * rhythm + 0.057 * R.tx, run);
+      twist = rmx(twist, -0.186 * rhythm * R.tz + 0.12 * side + 0.25 * R.tx, run);
+      bank = rmx(bank, -0.052 * rhythm + 0.127 * R.tx, run);
+      let wing = 0.285 * (1 - 0.4 * R.mv),
+        feet = [-1, 1].map((s, j) => {
+          let f = { x: s * wing, z: -0.082 * s - 0.045, y: 0, toe: 0, yaw: s * 0.15, c: !0 };
+          if (sw > 0.001) {
+            let q = lat.feet[j];
+            ((f.x = rmx(f.x, q.x, sw)), (f.z = rmx(f.z, q.z, sw)), (f.y = q.y * sw), (f.toe = q.toe * sw), (f.yaw += R.ss * 0.261 * sw), (f.c = sw < 0.4 || q.y < 0.004));
+          }
+          if (run > 0.002) {
+            let [st, li, to, on] = strideAt((R.g + 0.5 * j) % 1, len, stance),
+              fw = R.tz >= 0;
+            f.x = rmx(f.x, 0.124 * s + R.tx * st, run);
+            f.z = rmx(f.z, R.tz * st, run);
+            f.y = rmx(f.y, li * (fw ? 1 : 0.61), run);
+            f.toe = rmx(f.toe, to * (fw ? 1 : -0.32), run);
+            f.yaw = rmx(f.yaw, s * 0.071 + R.tx * 0.4, run);
+            run > 0.4 && (f.c = !!on);
+          }
+          return f;
+        });
+      return {
+        y: y + 0.056, shift, twist, pitch, bank, feet, rise, side, move: R.mv, run, sw, ss: R.ss, rhythm, tz: R.tz, tx: R.tx,
+        hy: rmx(twist * 0.38, 0.148 * rhythm * R.tz, run), hr: -bank * 0.32, kx: 0.21, len, clip: null, cb: 0,
+      };
+    };
+    // 기준 자세에 기술 자세를 섞는다
+    P.rimClip = function (t, e, l, dt, n, lx, lz) {
+      let kind = this.rimKind(e, l),
+        u = l.u,
+        side = l.n === "inout" ? l.h : -l.h,
+        scale = kind === "cross" ? (l.last && e.n !== "sizeup" ? tt((e.burst || 3) * 0.27, 0.45, 1.15) : 0.42) : kind === "legs" ? 0.85 : 1,
+        cl = RIM.clipAt(kind, rimT(u), side, scale, 0.7),
+        go = l.last ? V(0.68, 1, u) * V(1.6, 3.6, n) : 0,
+        w = (l.i === 0 ? RIM.span(u, 0, 0.145) : 1) * (l.last ? 1 - RIM.span(u, 0.9, 1) : 1) * (1 - go),
+        R = this.rm;
+      // 끝난 발이 바로 달리기의 첫 디딤이 되도록 박자를 맞춘다
+      if (R && l.last && u < 0.7 && dt > 0) R.g = ((side > 0 ? 0.5 : 0) + 3 - (1 - u) * (e.T / ((_M[e.n] || [0]).length)) * 2.2) % 1;
+      let r = this.rimRaw({ ...t, hand: cl.hand > 0 ? 1 : -1 }, dt, n, lx, lz),
+        mx = (k, v) => (r[k] = rmx(r[k], v, w)),
+        sp = t.spin,
+        cs = Math.cos(sp),
+        sn = Math.sin(sp);
+      mx("y", cl.waist + 0.056);
+      mx("bank", cl.lean);
+      mx("shift", 0.14 * cl.lean);
+      mx("twist", cl.twist);
+      mx("pitch", cl.pitch);
+      mx("hy", cl.twist * 0.38);
+      mx("hr", -cl.lean * 0.32);
+      r.feet.forEach((f, j) => {
+        let q = cl.feet[j];
+        f.x = rmx(f.x, q.x * cs - q.z * sn, w);
+        f.z = rmx(f.z, q.z * cs + q.x * sn, w);
+        f.y = rmx(f.y, q.y, w);
+        f.toe = rmx(f.toe, q.toe, w);
+        f.yaw += side * (kind === "spin" ? -0.25 : 0.127) * w;
+        w > 0.5 && (f.c = q.y < 0.004);
+      });
+      r.kx2 = side * 0.16 * w;
+      r.clip = cl;
+      r.cb = w;
+      r.side = l.n === "behind" || l.n === "shamgod" || l.n === "inout" ? t.hand : rmx(r.side, cl.hand, w > 0 ? 1 : 0);
+      return r;
+    };
+    P.rimPose = function (r) {
+      this.rq = r;
+      let y = bs({}),
+        q = RQ1.setFromEuler(REU.set(r.pitch, r.twist, -r.bank, "XYZ"));
+      y.P = [r.shift * RS, 0.115 + (r.y - 0.13) * 0.901, 0];
+      y.pr = [r.pitch * 0.55, r.hy, r.hr];
+      let c = RQ2.copy(hp(y.pr)).invert().multiply(q);
+      (REU.setFromQuaternion(c, "YZX"), (y.cr = [REU.x, REU.y, REU.z]));
+      let on = [];
+      r.feet.forEach((f, j) => {
+        let m = j ? "L" : "R",
+          s = j ? 1 : -1;
+        y["f" + m] = [f.x * RS, 0.085 + Math.max(f.y, 0.15 * Math.abs(Math.sin(f.toe))) * RS, f.z * RS];
+        y["t" + m] = [f.toe];
+        y["y" + m] = [f.yaw - r.hy];
+        y["k" + m] = [r.kx + s * (r.kx2 || 0) + s * 0.35 * r.ss * r.sw];
+        y["e" + m] = [0.55];
+        y["g" + m] = [0.3];
+        on[j] = f.c;
+      });
+      y.c = [on[1], on[0]];
+      // 공을 안 잡은 팔. 어깨 기준 값으로 바꿔 둔다(다른 기술이 이어 쓴다)
+      for (let s of [-1, 1]) {
+        let a = this.rimOff(r, s),
+          o0 = hp(y.pr),
+          g = Rt(...y.P).add(this.rig.seg.pelvisspine.clone().applyQuaternion(o0)).add(this.rig.seg.spinechest.clone().applyQuaternion(o0.clone().slerp(q, 0.5))),
+          sh = this.rig.seg["chestupArm" + (s > 0 ? "L" : "R")].clone().applyQuaternion(q).add(g),
+          d = a.at.clone().sub(sh).applyQuaternion(RQ3.copy(q).invert());
+        y["a" + (s > 0 ? "L" : "R")] = [d.x * s, d.y, d.z];
+      }
+      return y;
+    };
+    P.rimOff = function (r, s) {
+      let at = Rt(r.shift + s * 0.361, r.y + 0.254 + 0.094 * r.move, 0.445),
+        f = Rt(-s * 0.46, 0.29, 0.91);
+      if (r.run > 0.001) {
+        let sw = s * r.rhythm * r.tz * (1 - r.cb);
+        at.lerp(Rt(r.shift + s * 0.303, r.y + 0.188 + 0.147 * sw, 0.24 + 0.291 * sw), r.run * (1 - r.cb));
+        f.lerp(Rt(-0.12 * s, 0.21 + sw * 0.26, 1), r.run * (1 - r.cb));
+      }
+      return { at: at.multiplyScalar(RS), f };
+    };
+    // 두 손: 공을 누르는 손과 받는 손의 길
+    P.rimHold = function (k, U) {
+      let r = this.rq,
+        c = r.clip,
+        w = r.cb,
+        cx = U.x * 1.06,
+        cy = U.y * 1.06,
+        cz = U.z * 1.06;
+      for (let s of [-1, 1]) {
+        let contact = rsm(r.side * s + 0.5),
+          drop = rcl((0.815 - cy) * 1.13),
+          off = this.rimOff(r, s),
+          low = Rt(rmx(cx + s * 0.027, r.shift + s * 0.385, drop), Math.max(r.y - 0.083, cy + 0.166), Math.max(0.185, cz - 0.067)),
+          press = 1 - r.rise;
+        if (c && w > 0) {
+          press = rmx(press, rcl(1.1 - cy), w);
+          let near = c.kind === "spin" ? rsm((c.t - 0.235) / 0.095) * (1 - rsm((c.t - 0.695) / 0.081)) : 0,
+            g = 0;
+          if (near) ((low.y -= 0.065 * near), (low.x += s * 0.046 * near), (low.z -= 0.031 * near));
+          else if (c.kind === "legs") {
+            let t = c.t,
+              send = s === -c.side;
+            g = w * (send ? rsm((t - 0.17) / 0.178) * (1 - rsm((t - 0.452) / 0.172)) : rsm((t - 0.267) / 0.218) * (1 - rsm((t - 0.595) / 0.161)));
+            low.x = rmx(low.x, s * (send ? 0.1 : 0.446), g);
+            low.z = rmx(low.z, send ? 0.404 : -0.174, g);
+            low.y = rmx(low.y, send ? r.y - 0.049 : r.y + 0.018, g);
+            send || (low.z += 0.09 * w * rsm((t - 0.61) / 0.17) * (1 - rsm((t - 0.76) / 0.14)));
+          } else if (c.kind === "cross" && !this.rx) {
+            let v = c.wrist ?? c.t,
+              old = s === -c.side;
+            g = w * (old ? rsm((v - 0.19) / 0.146) * (1 - rsm((v - 0.428) / 0.179)) : rsm((v - 0.284) / 0.156) * (1 - rsm((v - 0.49) / 0.14)));
+            low.x = rmx(low.x, old ? c.side * 0.014 : s * 0.353, g);
+            low.z = rmx(low.z, 0.522, g);
+            low.y = rmx(low.y, r.y + 0.002, g);
+          }
+          contact = Math.max(contact, g);
+        }
+        let at = off.at.clone().lerp(low.multiplyScalar(RS), contact),
+          f = off.f.clone().lerp(Rt(-s * 0.46, -0.37 - 0.94 * press, 1), contact).normalize(),
+          pal = Rt(-s * 0.55, -0.8, -0.1).normalize(),
+          to = U.clone().sub(at).addScaledVector(f, -0.08),
+          near = V(0.34, 0.17, to.length()) * contact;
+        pal.lerp(to.normalize(), near).addScaledVector(f, -pal.dot(f));
+        k[s > 0 ? "L" : "R"] = { at, n: pal.normalize(), f, curl: rmx(0.35, 0.2, contact), w: 1, po: 1, soft: contact < 0.5 ? 1 : 0 };
+      }
+    };
+  }
   var gp = '"Pretendard","Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif',
     Vt = "#ff6a2e",
     _e = "#52eaff",
@@ -155,7 +378,8 @@
           l = 74 * o,
           a = 0.95,
           c = -0.95,
-          u = (m) => j(a, c, tt(m / s.max)),
+          cg = charge(n),
+          u = (m) => j(a, c, tt((m * cg) / (s.max * 1.12))),
           h = n.up !== void 0 ? n.up : n.t,
           d = (m, x, g, f) => {
             ((r.strokeStyle = g), (r.lineWidth = f * o), r.beginPath(), r.arc(t - l * 0.35, e, l, u(m), u(x), !0), r.stroke());
@@ -713,7 +937,7 @@
     if (
       (t.host && !t.solo
         ? (i.text(t.code.replace(/(...)(...)/, "$1 $2"), o, 186 * n, 84, { al: "center", w: 900, c: _e, plain: 1 }),
-          i.text(Ta === "free" ? "링크만 누르면 바로 들어와요. 가입도 계정도 필요 없어요" : "친구에게 링크를 보내면 바로 들어올 수 있어요", o, 252 * n, 23, { al: "center", w: 700, c: "#d5dbea" }),
+          i.text(Ta === "free" ? "링크만 누르면 바로 들어와요. 가입도 계정도 필요 없어요" : Ta === "claude" ? "이 링크를 나와 친구가 둘 다 열면 만나요. 계정은 필요 없어요" : "친구에게 링크를 보내면 바로 들어올 수 있어요", o, 252 * n, 23, { al: "center", w: 700, c: "#d5dbea" }),
           t.link
             ? Ts(i, "copy", e.copied ? "됐어요!" : Ta === "free" && e.touch ? "친구에게 보내기" : "링크 복사", o - 170 * n, 284 * n, 340 * n, 78 * n, e.copied ? "#1f9d5a" : Vt, 30)
             : i.text("친구 화면에서 이 번호를 넣으면 들어와요", o, 320 * n, 21, { al: "center", w: 600, c: "#aeb6cc" }))
@@ -753,7 +977,7 @@
           ? i.text("곧 시작해요!", o, c + 146 * n, 34, { al: "center", w: 900, c: te, a: 0.6 + 0.4 * Math.sin(e.t * 7) })
           : t.host &&
             Ta === "claude" &&
-            i.text("계정 없는 친구와는 둘 다 qkraldzl.github.io/Basketball 에서 열어요", o, c + 146 * n, 21, { al: "center", w: 700, c: "#ffd9a0" }));
+            i.text("보낸 뒤 나도 그 링크를 사파리나 크롬에서 열어 주세요", o, c + 146 * n, 21, { al: "center", w: 700, c: "#ffd9a0" }));
       if (t.host && !u)
         Object.entries(zl).forEach(([h, d], p) => {
           let m = h === t.court;

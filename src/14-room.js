@@ -27,7 +27,7 @@
     if (Ta === "free") return (/^https?:$/.test(location.protocol) ? location.origin + location.pathname.replace(/index\.html$/, "") : FREE_URL) + "#" + i;
     return Ta === "ws"
       ? (/^(localhost|127\.|\[::1\])/.test(location.hostname) && Iu.lan && Iu.lan[0] ? Iu.lan[0] : location.origin) + "/#" + i
-      : "https://claude.ai/artifact/HmmgE4Q4MVams9haXkhqx1#" + i;
+      : FREE_URL + "#m" + i;
   }
   async function ex(i, t) {
     let e = await Fp();
@@ -165,10 +165,13 @@
       gone: "친구가 나갔어요",
     },
     Pu = class {
-      constructor({ n: t, code: e = "", kit: n = 0, kits: s = 1, court: c = "hangang" }) {
+      constructor({ n: t, code: e = "", kit: n = 0, kits: s = 1, court: c = "hangang", meet: mt = !1, host: ho = !1 }) {
         if (
           ((this.n = t),
-          (this.host = !e),
+          (this.meet = mt),
+          (this.flip = ""),
+          (this.wt = 3500 + Math.random() * 3500),
+          (this.host = !e || ho),
           (this.code = e || Ea()),
           (this.kit = n),
           (this.kits = s),
@@ -238,7 +241,7 @@
         }
       }
       close() {
-        ((this.state = "dead"), this.net && this.net.close(), (this.net = null));
+        ((this.state = "dead"), this.net && this.net.close(), (this.net = null), this.ear && this.ear.close && this.ear.close());
       }
       show() {
         this.net &&
@@ -258,6 +261,7 @@
           }
         let s = [...n].map(([r, o]) => ({ id: r, f: o }));
         if (this.host) {
+          // 만남 링크로 둘 다 방장이 됐으면 번호가 큰 쪽이 손님으로 바꾼다
           for (let { id: o, f: l } of s) {
             if (!l || l.nc !== 1 || l.h) continue;
             let a = this.guests.get(o);
@@ -360,8 +364,18 @@
       }
       tick() {
         if (this.state === "dead" || !this.net) return;
-        let t = yo(),
-          e = t - this.lt > 1500,
+        let t = yo();
+        // 방장끼리는 서로 못 들으므로, 만남 링크의 방장은 혼자 있는 동안 손님 귀로도 듣는다
+        if (this.meet && this.host && Ta === "free") {
+          if (!this.ear && !this.guests.size && !this.match) {
+            let o = { host: !1, fail() {}, peers: (l) => {
+              this.host && !this.guests.size && !this.match && l.some(({ f: a }) => a && a.nc === 1 && a.h === 1 && typeof a.u == "string" && a.u < this.uid) && (this.flip = "guest");
+            } };
+            ((this.ear = 1), Promise.resolve(freeRoom(this.code, o)).then((l) => { this.state === "dead" || this.guests.size ? l && l.close() : (this.ear = l || 1); }));
+          } else if (this.ear && this.ear.close && this.guests.size) (this.ear.close(), (this.ear = 2));
+        }
+        this.meet && !this.host && !this.match && !this.boss && this.state === "wait" && t - this.t0 > this.wt && (this.flip = "host");
+        let e = t - this.lt > 1500,
           n = this.match ? 4e4 : 6e3;
         if (((this.lt = t), e)) {
           for (let s of this.guests.values()) ((s.at = t), s.out && (s.out = t));

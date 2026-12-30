@@ -205,11 +205,37 @@ vec3 exprS(){ return e0.xyz*uE[0]+e1.xyz*uE[1]+e2.xyz*uE[2]+e3.xyz*uE[3]+e4.xyz*
     },
     n1 = null;
   // 불러온 모델에는 살이 없다. 뼈대에 맞는 살을 만들어 끼운다
+  // 반바지: 두 통이 저마다 제 다리만 따라가고, 통도 조금 좁힌다(치마처럼 붙어 퍼지지 않게)
+  function fixShorts(root) {
+    let g = null, sk = null;
+    root.traverse((r) => { r.isSkinnedMesh && r.material.name === "shorts" && ((g = r.geometry), (sk = r.skeleton)); });
+    if (!g || g.userData.two) return;
+    g.userData.two = !0;
+    let P = g.attributes.position, I = g.attributes.skinIndex, W = g.attributes.skinWeight, E = g.attributes._rest,
+      iL = sk.bones.findIndex((b) => b.name === "upLegL"), iR = sk.bones.findIndex((b) => b.name === "upLegR"),
+      sw = new Float32Array(P.count * 4), pp2 = new Float32Array(P.count * 3);
+    for (let v = 0; v < P.count; v++) {
+      let x = P.getX(v), y = P.getY(v), z = P.getZ(v), wl = 0, wr = 0;
+      for (let k = 0; k < 4; k++) { let b = I.getComponent(v, k), w = W.getComponent(v, k); sw[v * 4 + k] = w; b === iL ? (wl += w) : b === iR && (wr += w); }
+      let s = wl >= wr ? 1 : -1, t = V(0.80, 0.70, y), own = s > 0 ? iL : iR, oth = s > 0 ? iR : iL, mv = 0, slot = -1;
+      for (let k = 0; k < 4; k++) { let b = I.getComponent(v, k); b === own && slot < 0 && (slot = k); if (b === oth) { mv += sw[v * 4 + k] * t; sw[v * 4 + k] *= 1 - t; } }
+      slot >= 0 ? (sw[v * 4 + slot] += mv) : (sw[v * 4] += mv);
+      let q = V(0.88, 0.62, y), cx = s * 0.106, cz = 0.014;
+      x = cx + (x - cx) * (1 - 0.13 * q);
+      z = cz + (z - cz) * (1 - 0.13 * q);
+      x * s < 0.010 * t && (x = s * 0.010 * t);
+      (pp2[v * 3] = x), (pp2[v * 3 + 1] = y), (pp2[v * 3 + 2] = z);
+    }
+    g.setAttribute("skinWeight", new se(sw, 4));
+    g.setAttribute("position", new se(pp2, 3));
+    g.boundingBox = g.boundingSphere = null;
+  }
   function addSkin(root) {
     let o = null;
     root.traverse((r) => {
       r.isSkinnedMesh && !o && (o = r);
     });
+    fixShorts(root);
     let m = new Ae();
     m.name = "skin";
     let s = new Ns(bodyGeo(0), m);
@@ -364,108 +390,11 @@ vec3 exprS(){ return e0.xyz*uE[0]+e1.xyz*uE[1]+e2.xyz*uE[2]+e3.xyz*uE[3]+e4.xyz*
   function a1(i, t, e, n, fu) {
     let id = bp.indexOf(t),
       sk = i.meshes.skin;
-    n1 ||= Qg();
+    
     ((sk.geometry = bodyGeo(id)), (sk.userData.full = sk.geometry), (sk.userData.lite = bodyGeo(id, !0)));
-    // 눈
-    let look = { value: new Tt() },
-      [ex, ey, ez, er] = PB.eyes[id],
-      em = eyeMat(t, fu, look);
-    for (let s of [1, -1]) {
-      let m = onHead(i, eyeGeo(), em),
-        q = m.quaternion;
-      m.position.add(new D(s * ex, ey, ez - 0.0002).applyQuaternion(q));
-      m.scale.setScalar(er * 0.985);
-      m.receiveShadow = !0;
-    }
-    // 속눈썹과 눈썹
-    let lm = onHead(i, pieceGeo("lash", id), cardMat(pic(LASHPIC, { flip: 1, data: 1 }), "#0a0706", fu, { blend: 1, ex: 1 }));
-    ((lm.renderOrder = 3), (lm.castShadow = !1));
-    // 머리카락과 수염: 두피 위에 얇은 껍질을 여러 겹 쌓아 한 올씩 보이게 한다
-    let band = t.band,
-      hg = headPart(
-        id,
-        "hair",
-        (g, u) => g.H[u] > 1.7 || g.B[u] > 2.2,
-        (G, g, map) => {
-          let d = new Float32Array(map.size * 4),
-            cu = new Float32Array(map.size),
-            m = new D(),
-            p = new D();
-          for (let [r, v] of map) {
-            let u = PB.a.pi[r],
-              x = g.P[u * 3],
-              y = g.P[u * 3 + 1],
-              z = g.P[u * 3 + 2],
-              beard = g.B[u] > g.H[u],
-              L = beard ? g.B[u] : g.H[u],
-              top = V(1.676, 1.728, y);
-            band && !beard && Math.abs(BAND(y, z)) < 0.024 && (L = Math.min(L, 0.9));
-            p.set(g.N[u * 3], g.N[u * 3 + 1], g.N[u * 3 + 2]);
-            beard ? m.set(x * 2, -1, 0.35) : m.set(x * 5, 0.05, 0.75).multiplyScalar(top).add({ x: 0, y: -(1 - top), z: -0.2 * (1 - top) });
-            m.addScaledVector(p, -m.dot(p));
-            m.lengthSq() > 1e-6 && m.normalize().multiplyScalar(beard ? 0.35 : (1 - t.curl) * 0.95 + 0.06);
-            d.set([m.x, m.y, m.z, L / 1e3], v * 4);
-            cu[v] = beard ? 0.8 : t.curl;
-          }
-          G.setAttribute("aHair", new se(d, 4));
-          G.setAttribute("aCu", new se(cu, 1));
-        },
-      ),
-      g = new eo(),
-      f = e.low ? 9 : 18;
-    for (let a in hg.attributes) g.setAttribute(a, hg.attributes[a]);
-    g.setIndex(hg.index);
-    g.instanceCount = f;
-    g.setAttribute("aH", new oi(Float32Array.from({ length: f }, (_, w) => ((w < f / 2 ? w * 2 + 1 : (w - Math.ceil(f / 2)) * 2) + 0.6) / f), 1));
-    let y = new Ae({ color: new bt(t.hair).multiplyScalar(1.7), roughness: 0.7, envMapIntensity: 0.22, alphaToCoverage: !!e.msaa });
-    y.onBeforeCompile = (_) => {
-      Object.assign(_.uniforms, fu, { tStr: { value: n1 }, tLen: { value: pic(HLEN[id], { data: 1 }) }, uH2: { value: new bt(t.hair2 || t.hair).multiplyScalar(t.hair2 ? 1.5 : 1.7) }, uBr: { value: t.braid || 0 } });
-      _.vertexShader = _.vertexShader
-        .replace("#include <common>", "#include <common>\nattribute vec4 aHair; attribute float aH,aCu; varying vec2 vS,vUh; varying float vH,vL,vCu,vRow; varying vec3 vHp; uniform float uBr;\n" + EXV)
-        .replace(
-          "#include <begin_vertex>",
-          `float L=aHair.w; vUh=uv*vec2(1152./732.,1.); vH=aH; vL=L*1000.; vCu=aCu; vec3 c=normalize(position-vec3(0.,1.650,.0)); vS=c.y>-.35?c.xz/(1.02+c.y)*2.27:vec2(c.x,c.y)*2.4; float b=length(aHair.xyz); vHp=position; if(uBr>.5){ float an=atan(position.x,position.y-1.625)*3.5; float rw=cos((an-floor(an)-.5)*2.9); L*=.25+.75*rw*(.80+.20*abs(sin(position.z*230.+floor(an)*1.7))); }
- vec3 transformed=position+exprS()+(normal*aH/sqrt(1.+b*b*aH*aH)+aHair.xyz*aH*aH*.9)*L+normal*.0003; transformed+=normal*L*.16*aCu*sin(c.x*70.+c.z*55.+c.y*40.)*aH;`,
-        );
-      _.fragmentShader = _.fragmentShader
-        .replace("#include <common>", "#include <common>\nuniform sampler2D tStr,tLen; uniform vec3 uH2; uniform float uBr; varying vec2 vS,vUh; varying float vH,vL,vCu; varying vec3 vHp; vec3 hs;")
-        .replace(
-          "#include <map_fragment>",
-          `{ vec2 sw=vCu*vH*vec2(sin(vS.y*60.),cos(vS.x*60.))*.024; hs=texture2D(tStr,vS+sw).rgb; float far=clamp(length(fwidth(vS))*64.*.55-.25,0.,1.);
- float len=mix(hs.r,.80,far*.8), cl=textureLod(tStr,vS*.13,2.).r, lm=max(texture2D(tLen,vUh).r,texture2D(tLen,vUh).g), pl=lm*lm*30., dn=smoothstep(.10,.34,lm+(hs.b-.5)*.10), th=smoothstep(.2,1.4,pl); len*=mix(1.,mix(.66,1.14,smoothstep(.45,.85,cl)),smoothstep(5.,12.,vL)*(1.-.7*smoothstep(18.,30.,vL)));
- float a=min((len*th-vH)*7.,mix((1.-vH*.62)*.86-hs.g,.35,far)*4.); a=min(a,(dn-.35-vH*.25-hs.b*.3)*5.); if(uBr>.5){ float an=atan(vHp.x,vHp.y-1.625)*3.5; float rw=abs(fract(an)-.5); a=max(min(a,2.),(.75-vH)*6.); a=min(a,(.43-rw)*14.); float bz=abs(fract(vHp.z*36.+floor(an)*.3+rw*1.1)-.5); a=min(a,(bz-.03+(1.-vH)*.4)*9.); a=min(a,(lm-.2)*14.); } a=clamp(a+.5,0.,1.); if(a<.5) discard; diffuseColor.a=a;
- float cu=textureLod(tStr,vS*.42+sw*2.,3.).r; diffuseColor.rgb=mix(diffuseColor.rgb,uH2*(.55+.75*vH),smoothstep(7.,15.,vL)*smoothstep(.10,.55,vH)); diffuseColor.rgb*=mix(.30,1.45,vH*vH*.6+vH*.4)*(.65+.7*hs.b)*mix(1.,mix(.45,1.5,smoothstep(.40,.90,cu)),smoothstep(3.,9.,vL)); }`,
-        )
-        .replace(
-          "#include <lights_physical_fragment>",
-          "#include <lights_physical_fragment>\n material.specularColor*=.55*(.2+.8*vH); material.specularF90*=.2; material.roughness=max(material.roughness,.55);",
-        );
-    };
-    y.customProgramCacheKey = () => "hair6";
-    let v = e1(i, g, y);
-    ((v.renderOrder = 1), (i.hairMesh = v));
-    if (band) {
-      let R = headPart(id, "band", (q, u) => Math.abs(BAND(q.P[u * 3 + 1], q.P[u * 3 + 2])) < 0.021 && Math.abs(q.P[u * 3]) < 0.095, null, !0),
-        w = new Ae({ color: new bt("#f1f0ee").multiplyScalar(0.8), roughness: 0.88, envMapIntensity: 0.45 });
-      w.onBeforeCompile = (I) => {
-        Object.assign(I.uniforms, fu);
-        I.vertexShader = I.vertexShader
-          .replace("#include <common>", "#include <common>\nvarying float vB; varying vec3 vP;\n" + EXV)
-          .replace(
-            "#include <begin_vertex>",
-            "vP=position; vB=(position.y-1.7055-.17*(position.z-.1))/.0140; vec3 transformed=position+exprS()+normal*(.0030+.0022*sqrt(max(0.,1.-vB*vB)));",
-          );
-        I.fragmentShader = I.fragmentShader
-          .replace("#include <common>", "#include <common>\nvarying float vB; varying vec3 vP;")
-          .replace(
-            "#include <map_fragment>",
-            "if(abs(vB)>1.) discard; float rb=1.-smoothstep(.5,1.8,length(fwidth(vP))*2600.); diffuseColor.rgb*=(.88+.12*sin(vP.y*5200.)*rb)*mix(1.,.55,smoothstep(.74,1.,abs(vB)));",
-          );
-      };
-      w.customProgramCacheKey = () => "band5";
-      let bmesh = e1(i, R, w);
-      ((bmesh.castShadow = !0), (bmesh.renderOrder = 2));
-    }
+    // 머리는 RIMLINE의 모델과 얼굴 그림을 그대로 쓴다. 표정과 눈길 계산은 남겨 두되 보이지 않는다
+    let look = { value: new Tt() };
+    rimHead(i, id);
     // ---- 표정과 눈길
     let ph = Math.random() * 5,
       E = fu.uE.value,

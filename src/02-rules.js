@@ -334,11 +334,284 @@
     let e = Math.abs(2 * tt(t) - 1);
     return lt.ballR + (i - lt.ballR) * e * (2 - e);
   };
+  // ---------------------------------------------------------------- 드리블 동작 (RIMLINE v18)
+  // 발 디딤, 허리 높이, 몸통 기울기, 손목과 공의 길은 RIMLINE의 motion.js / athlete.js 수치를 그대로 쓴다
+  var RIM = (() => {
+    // The court frame is fixed at takeoff. X is the exit side, Z points to the rim.
+    // Ground contacts are in court space. Ball and hands use the rotating torso frame.
+    const clamp01=n=>Math.min(1,Math.max(0,n)),mix=(a,b,t)=>a+(b-a)*t;
+    const smooth=t=>clamp01(t)**2*(3-2*clamp01(t));
+    const span=(t,a,b)=>smooth((t-a)/(b-a)),rad=Math.PI/180;
+    // Monotone cubic tangents keep a planted foot stationary even next to a fast step.
+    function curve(keys,t){
+     let i=0;while(i<keys.length-2&&keys[i+1][0]<t)i++;
+     let a=keys[i],b=keys[i+1],dt=b[0]-a[0],p=clamp01((t-a[0])/dt);
+     let out=[];
+     for(let j=1;j<a.length;j++){
+      let slope=k=>(keys[k+1][j]-keys[k][j])/(keys[k+1][0]-keys[k][0]);
+      let tangent=k=>{if(k===0||k===keys.length-1)return 0;
+        let v=slope(k-1),w=slope(k);return v*w<=0?0:2*v*w/(v+w)};
+      out.push(mix(a[j],b[j],smooth(p))+dt*p*(1-p)*((1-p)*tangent(i)-p*tangent(i+1)))
+     }
+     return out
+    }
+    // time, travel x, travel z, pelvis yaw, waist height, bend, torso yaw relative to pelvis, lean
+    const cut=[
+     [0,0,0,0,.91,.23,-.19,0],[.14,-.095,.018,-7,.798,.36,-.25,-.17],
+     [.28,-.108,.046,-4,.724,.49,-.08,-.075],[.405,.018,.08,6,.698,.56,.124,.105],
+     [.52,.245,.12,15,.703,.527,.164,.226],[.655,.665,.155,27,.776,.404,.162,.211],
+     [.79,1.024,.2,23,.834,.336,.12,.112],[.91,1.267,.224,8,.817,.296,.175,.046],
+     [1,1.35,.24,0,.91,.23,.19,0]
+    ];
+    const split=[
+     [0,0,0,0,.91,.23,-.19,0],[.156,-.052,.044,-6,.782,.369,-.09,-.062],
+     [.298,-.061,.083,-10,.73,.411,.055,.021],[.43,.003,.128,-8,.713,.452,.162,.088],
+     [.559,.114,.181,-1,.72,.353,.302,.117],[.713,.265,.279,9,.797,.294,.368,.151],
+     [.887,.477,.453,14,.836,.316,.231,.088],[1,.55,.534,0,.91,.23,.19,0]
+    ];
+    const pivot=[
+     [0,0,0,0,.91,.23,-.19,0],[.105,-.062,.121,-9,.823,.36,-.105,-.045],
+     [.215,-.025,.322,-22,.751,.469,-.07,.043],[.314,.117,.492,-54,.738,.413,-.235,.05],
+     [.424,.328,.603,-107,.793,.304,-.293,.021],[.51,.551,.629,-157,.835,.244,-.214,-.012],
+     [.592,.759,.657,-198,.824,.302,-.151,-.082],[.688,.942,.831,-249,.739,.401,-.156,-.127],
+     [.78,1.113,1.078,-301,.738,.393,-.05,-.027],[.91,1.368,1.393,-345,.821,.327,.03,.048],
+     [1,1.444,1.571,-360,.91,.23,.19,0]
+    ];
+    // A playable spin clears the hip of the defender first, then takes a
+    // longer stride toward the basket. Keep the original opponent's spin.
+    const rimTurn=[
+     [0,0,0],[.105,-.052,.127],[.215,.012,.263],[.314,.206,.373],
+     [.424,.509,.471],[.51,.748,.561],[.592,.919,.754],[.688,.989,1.041],
+     [.78,.958,1.368],[.91,.805,1.841],[1,.70,Math.sqrt(2.134**2-.70**2)]
+    ];
+    const exitDepth=x=>Math.sqrt(2.134**2-x*x);
+    // Each swing specifies lift-off, touchdown, end coordinates and toe clearance.
+    const contacts={
+     legs:[
+      [[0,.202,-.39,-.348,.068],[.562,.927,.285,.407,.143]],
+      [[.139,.344,.334,.528,.094],[.763,.996,.815,.571,.092]]
+     ],
+     cross:[
+      [[.01,.15,-.428,-.08,.051],[.422,.69,.496,.001,.124],[.786,1,1.09,.108,.116]],
+      [[.191,.459,.801,.225,.122],[.685,.947,1.619,.281,.143]]
+     ],
+     spin:[
+      [[.231,.561,1.049,.986,.173],[.713,.987,1.185,1.438,.136]],
+      [[.015,.207,.306,.57,.129],[.55,.849,1.671,1.335,.171],[.916,1,1.71,1.608,.056]]
+     ]
+    };
+    // Staggered arcs clear the planted shoe as the pelvis changes facing.
+    const sweepA=[[.231,-.265,-.127],[.311,-.12,-.075],[.378,.192,.123],[.459,.756,.497],[.561,1.049,.986]];
+    const sweepB=[[.55,.306,.57],[.62,.575,.462],[.686,1.074,.511],[.762,1.537,.792],[.849,1.671,1.335]];
+    // The first pivot stays fixed. Steering only changes where the trailing
+    // foot steps through and where the lead foot lands on the final stride.
+    function rimFoot(t,sign,exit){
+     const trail=sign<0,depth=exitDepth(exit);
+     const keys=trail?[
+      [.231,-.265,-.127],[.311,-.09,-.103],[.378,.257,.054],
+      [.459,.879,.449],[.561,1.161,.984],[.713,1.161,.984],
+      [.821,.71+.37*(exit-.70),1.407],[.987,exit-.256,depth-.128]
+     ]:[
+      [.015,.265,.037],[.207,.336,.501],[.55,.336,.501],
+      [.62,.652,.406],[.686,1.164,.604],[.762,1.36,1.03],
+      [.849,1.236+.46*(exit-.70),1.602],[.916,1.236+.46*(exit-.70),1.602],
+      [1,exit+.265,depth+.037]
+     ];
+     const [x,z]=curve(keys,t);
+     let y=0,toe=0;
+     for(const [a,b,,,h] of contacts.spin[trail?0:1]){
+      if(t<=a||t>=b)continue;
+      const u=(t-a)/(b-a);
+      y=h*Math.sin(Math.PI*u)**1.45;toe=.44*Math.sin(2*Math.PI*u)*h/.18
+     }
+     return {x,z,y,toe}
+    }
+    function feetFor(kind,t,sign,scale){
+     let x=sign*.265,z=sign*.082-.045,y=0,toe=0;
+     for(let [a,b,nx,nz,h] of contacts[kind][sign<0?0:1]){
+      if(t<a)break;
+      const u=clamp01((t-a)/(b-a)),travel=smooth(u);
+      x=mix(x,nx,travel);z=mix(z,nz,travel);
+      y=h*Math.sin(Math.PI*u)**1.45;toe=.44*Math.sin(2*Math.PI*u)*h/.18;
+      if(kind==='spin'&&a>.2&&h>.125){
+       const arc=Math.sin(Math.PI*u);
+       if(sign<0&&a<.4){[x,z]=curve(sweepA,t)}
+       else if(sign>0){[x,z]=curve(sweepB,t)}
+       else{x-=.161*arc;z+=.103*arc}
+      }
+      if(t<b)break
+     }
+     if(kind==='cross'&&scale!==1){
+       const anchor=sign<0?.883*span(t,.422,.69)+.467*span(t,.786,1):.397*span(t,.191,.459)+.953*span(t,.685,.947);
+       x+=anchor*(scale-1);z+=anchor*.178*(scale-1)
+     }
+     return {x,z,y,toe}
+    }
+    // Local ball paths and wrist changes use different times from the plant and turn.
+    const crossBall=[
+     [0,-.539,1.035,.379,-1],[.16,-.619,.858,.430,-1],[.283,-.522,.699,.501,-1],
+     [.355,-.315,.464,.565,-.82],[.431,-.047,.133,.614,0],[.513,.234,.432,.61,.76],
+     [.638,.489,.739,.488,1],[.735,.514,.891,.327,1],[.85,.521,.956,.307,1],[1,.53,1.016,.383,1]
+    ];
+    // Start outside the trail leg, bounce under the hips, receive behind the lead knee.
+    const splitBall=[
+     [0,-.539,1.035,.379,-1],[.163,-.559,.866,.451,-1],[.285,-.446,.713,.485,-1],
+     [.355,-.268,.479,.357,-.93],[.449,.012,.133,.07,-.05],[.54,.287,.472,-.187,.71],
+     [.65,.478,.775,-.193,1],[.743,.552,.873,-.081,1],[.878,.569,.929,.205,1],[1,.53,1.016,.383,1]
+    ];
+    const spinBall=[
+     [0,-.539,1.035,.379,-1],[.083,-.537,.735,.489,-1],[.194,-.486,.133,.527,-1],
+     [.274,-.453,.616,.371,-1],[.352,-.421,.867,.263,-1],[.438,-.313,.99,.307,-1],
+     [.53,-.143,1.011,.39,-1],[.609,.023,.951,.488,-.94],[.717,.358,.716,.69,-.58],
+     [.803,.536,.133,.642,.15],[.871,.508,.651,.496,.814],[1,.53,1.016,.383,1]
+    ];
+    function dribble(keys,t){
+     let out=curve(keys,t);
+     // Keep the change in vertical velocity at the floor, rather than easing to a stop there.
+     for(let j=1;j<keys.length-1;j++){
+      let [u,,height]=keys[j];
+      if(height>.14)continue;
+      const other=t<u?keys[j-1]:keys[j+1],d=(t-u)/(other[0]-u);
+      if(d>=0&&d<1)out[1]=mix(height,other[2],d*(1.23-.23*d))
+     }
+     return out
+    }
+    const strideSize=(v,h)=>Math.min(2.24,1.12+.211*v)*h;
+    function isClip(k){return k==='euro'||k==='cross'||k==='spin'||k==='double'||k==='legs'}
+    // Both changes of direction share the same planted pose at the turn.
+    // A small jab sells the fake. The longer second step gets most of the time.
+    const turnAt=.382,fakeWidth=.38;
+    // Spread the wrist sweep across both sides of the floor contact (t=.431).
+    const wristTime=t=>t+.058*(span(t,0,.22)-2*span(t,.22,.642)+span(t,.642,1));
+    const cutTime=t=>t+.092*(span(t,0,.42)-span(t,.398,.892));
+    // Two long diagonal strides after the gather. The feet are fixed to the court
+    // on each plant. The ball crosses the chest without another bounce.
+    function euroAt(t,side,scale){
+     const [x,z,yaw,waist,pitch,bank]=curve([
+      [0,0,0,0,.88,.26,0],[.13,-.148,.26,-12,.779,.43,-.085],
+      [.34,-.526,.854,-19,.817,.342,-.168],[.45,-.578,1.11,-7,.758,.406,-.069],
+      [.615,-.208,1.488,14,.839,.278,.194],[.817,.473,1.932,29,.898,.262,.184],
+      [.924,.67,2.151,16,.811,.19,.074],[1,.736,2.25,1,.82,.183,.015]
+     ],t);
+     const [bx,by,bz]=curve([
+      [0,-.496,.992,.382],[.21,-.314,1.092,.425],[.394,-.276,1.24,.278],
+      [.624,.083,1.39,.302],[.838,.265,1.354,.28],[1,.269,1.242,.28]
+     ],t);
+     const width=.66+.34*Math.min(1.16,scale);
+     const feet=[-1,1].map(s=>{
+      const first=s*side<0;
+      let a=first?.02:.388,b=first?.364:.834,u=clamp01((t-a)/(b-a));
+      let p=mix(first?-.175:.175,first?-.741:.818,smooth(u));
+      let q=mix(first?-.08:.069,first?1.08:2.28,smooth(u));
+      let lift=.176*Math.sin(Math.PI*u);
+      if(first&&t>.53){
+       const e=span(t,.53,1);
+       p+=e*1.26;q+=e*1.02;lift+=e*.177
+      }
+      return {x:(p-x)*side*width,z:(q-z)*scale,y:lift,toe:lift*1.95}
+     });
+     return {kind:'euro',x:x*side*width,z:z*scale,yaw:yaw*side*rad,waist,pitch,twist:bank*1.05*side,lean:bank*side,
+      bx:bx*side,by,bz,hand:side*(2*span(t,.36,.68)-1),feet,side,t,blend:span(t,0,.1),strikes:[]}
+    }
+    
+    function clipAt(kind,t,side,scale=1,exit=.70){
+     t=clamp01(t);
+     if(kind==='euro')return euroAt(t,side,scale);
+     if(kind==='double'){
+      const first=t<turnAt,dir=first?-side:side,local=first?t/turnAt:(t-turnAt)/(1-turnAt);
+      const a=clipAt('cross',local,dir,(first?fakeWidth:1+fakeWidth)*scale);
+      if(!first){a.x-=1.35*fakeWidth*side*scale;a.z+=.24*fakeWidth*scale}
+      return a
+     }
+     let spin=kind==='spin',legs=kind==='legs';
+     // Shift weight during the jab instead of compressing the whole lateral
+     // push into a few frames. Hips and planted shoes use the same clock.
+     const stance=spin||legs?t:cutTime(t);
+     let [x,z,yaw,waist,pitch,twist,lean]=curve(spin?pivot:legs?split:cut,stance);
+     const wrap=spin&&exit!==null;
+     if(wrap){
+      [x,z]=curve(rimTurn,t);
+      const steer=span(t,.65,1);
+      x+=(exit-.70)*steer;
+      z+=(exitDepth(exit)-exitDepth(.70))*steer
+     }
+     const wrist=spin||legs?t:wristTime(t);
+     let [bx,by,bz,hand]=dribble(spin?spinBall:legs?splitBall:crossBall,wrist);
+     const feet=[-1,1].map(s=>{
+      const f=wrap?rimFoot(t,s*side,exit):feetFor(kind,stance,s*side,scale);
+      return {x:(spin?(f.x-x)*scale:f.x-x*scale)*side,z:spin?(f.z-z)*scale:f.z-z*scale,y:f.y,toe:f.toe}
+     });
+     return {kind,x:x*side*scale,z:z*scale,yaw:yaw*side*rad,waist,pitch,twist:twist*side,lean:lean*side,
+      bx:bx*side,by,bz,hand:hand*side,feet,side,t,wrist,
+      blend:span(t,0,.145)*(1-span(t,.9,1)),
+      roll:spin?Math.sin(Math.PI*t)*.14:0,
+      strikes:spin?[.194,.803]:legs?[.449]:[.431]}
+    }
+    // Foot centers relative to hips. During stance the foot retreats exactly as far as the hips advance.
+    function lateralAt(t,side,stride=1){
+     t=t-Math.floor(t);
+     let width=.175,feet=[-1,1].map(s=>{
+      const lead=s===side,local=lead?t:(t+.5)%1,u=clamp01(local/.483);
+      const swing=Math.sin(Math.PI*u);
+      return {x:side*(smooth(u)-local-(lead?0:.5))*stride+s*width,z:s*side*.084-.066,y:(lead?.111:.09)*swing*swing,toe:.19*Math.sin(2*Math.PI*u)}
+     });
+     return {feet,bob:Math.sin(Math.PI*t*2)**2,bank:Math.sin(2*Math.PI*t),turn:side*.255}
+    }
+    
+    return { clipAt, lateralAt, strideSize, smooth, mix, clamp01, span };
+  })();
+  var rcl = RIM.clamp01, rsm = RIM.smooth, rmx = RIM.mix, RS = 1 / 1.06,
+    RQ1 = new ln(), RQ2 = new ln(), RQ3 = new ln(), REU = new Vn(),
+    // 기술의 앞뒤 끝은 RIMLINE처럼 빨리 들어가고 길게 빠져나온다
+    rimT = (u) => {
+      let v = rcl(u);
+      return rcl(v + 0.028 * (1 - (1 - v) ** 14) * (1 - rsm(v / 0.69)));
+    },
+    // 스핀에서 골반이 도는 각도(0~1)
+    RTURN = [[0, 0], [0.105, 0.025], [0.215, 0.061], [0.314, 0.15], [0.424, 0.297], [0.51, 0.436], [0.592, 0.55], [0.688, 0.692], [0.78, 0.836], [0.91, 0.958], [1, 1]],
+    rimMoves = (i) => {
+      let t = i.t / i.T;
+      return rcl(t);
+    };
+  // 달리기, 옆걸음, 제자리의 섞는 비율
+  function rimMix(lx, lz) {
+    let sp = Math.hypot(lx, lz),
+      side = V(0.3, 0.85, Math.abs(lx)) * V(0.72, 1.0, Math.abs(lx) / (Math.abs(lz) + 0.02)) * (1 - V(4.6, 6.2, sp)),
+      run = V(0.3, 1.5, sp) * (1 - side);
+    return { sp, side, run, move: rcl(sp / 4) };
+  }
+  // 튀기는 공의 자리: 몸을 기준으로 [옆, 높이, 앞]
+  function rimBall(p) {
+    let y = p.yaw + p.spin,
+      c = Math.cos(y),
+      s = Math.sin(y),
+      lx = p.vx * c - p.vz * s,
+      lz = p.vx * s + p.vz * c,
+      m = rimMix(lx, lz),
+      b = Math.abs(2 * rcl(p.dr) - 1),
+      rise = 1 - (1 - b) ** 2,
+      h = p.hand,
+      tz = m.sp > 0.05 ? lz / m.sp : 1,
+      top = 0.985 + 0.09 - m.move * 0.073,
+      x = h * (0.512 + 0.036 * rise),
+      z = 0.378 + 0.19 * m.move;
+    x = rmx(x, h * (0.476 + 0.051 * (1 - rise)), m.run);
+    z = rmx(z, 0.438 + (0.048 + 0.24 * (1 - rise)) * tz, m.run);
+    x = rmx(x, h * 0.568 + Math.sign(lx) * 0.11, m.side);
+    z = rmx(z, 0.359 + 0.135 * (1 - rise), m.side);
+    top = rmx(top, 0.93, m.side);
+    return [x, rmx(lt.ballR, top, rise), z];
+  }
+  // 크로스오버, 레그스루, 스핀에서 공이 가는 길
+  function rimClipBall(kind, u, h) {
+    let c = RIM.clipAt(kind, rimT(u), -h, 1);
+    return [c.bx, Math.max(lt.ballR, c.by), c.bz];
+  }
   function Pg(i) {
     let t = i.act,
       e = tt((ne(i.vx, i.vz) - 2) / 4),
       n = i.hand;
-    if (!t || t.n === "catch") return [n * (0.46 - e * 0.12), Ys(1 - e * 0.02, i.dr), 0.28 + e * 0.26];
+    if (!t || t.n === "catch") return rimBall(i);
     if (t.cat === "move") {
       let l = ms(t),
         a = l.u,
@@ -355,33 +628,10 @@
           return [c * j(0.4, 0.26, h), j(0.86, 0.98, h) - 0.16 * d, 0.34 + 0.1 * d];
         }
         case "cross": {
-          if (t.n === "sizeup") {
-            let m = l.i === 1 ? 0.48 : 0.72,
-              x = l.last ? 0.5 : 0.72,
-              g = V(0.12, 0.88, a);
-            return [
-              c * j(m, -x, g),
-              Ys(a < 0.5 ? j(0.8, 1.06, (m - 0.48) / 0.24) : l.last ? 0.84 : 1.06, a),
-              0.3 + 0.14 * Math.sin(je * a),
-            ];
-          }
-          // 바깥으로 끌고 갔다가(0~.30) 무릎 높이에서 바닥으로 채고(.50에 튕김) 반대 손이 낮게 받아 앞으로 민다
-          let d = l.last ? 1 : 0,
-            w = 0.56 + 0.05 * d,
-            q = tt((a - 0.3) / 0.2),
-            k = tt((a - 0.5) / 0.2),
-            o = V(0.68, 1, a),
-            R = 0.44 + 0.04 * d;
-          if (a < 0.3) return [c * j(0.47, w, V(0, 0.28, a)), j(d ? 0.94 : 0.8, 0.76, V(0, 0.26, a)), j(0.34, 0.27, V(0.02, 0.28, a))];
-          if (a < 0.5) return [c * j(w, 0.05, q), j(0.76, lt.ballR, Math.pow(q, 1.2)), j(0.27, 0.44, q)];
-          return [
-            c * (j(0.05, -R, k * (1.12 - 0.12 * k)) - 0.05 * o),
-            lt.ballR + 0.46 * k * (1.3 - 0.3 * k) + (d ? 0.36 : 0.22) * o,
-            j(j(0.44, 0.36, k), 0.32 + 0.2 * d * tt(e + 0.3), o),
-          ];
+          return rimClipBall("cross", a, c);
         }
         case "legs":
-          return [c * j(0.44, -0.44, V(0.33, 0.76, a)), Ys(0.74, a), j(0.32, l.i ? 0.17 : 0.07, V(0.1, 0.44, a)) + 0.21 * V(0.66, 1, a)];
+          return rimClipBall("legs", a, c);
         case "behind": {
           let h = V(0.02, 0.74, a);
           return [
@@ -391,7 +641,7 @@
           ];
         }
         case "spin":
-          return [c * j(0.34, -0.34, V(0.55, 0.85, a)), 0.86 + 0.12 * Math.sin(je * a) - (a > 0.8 ? (a - 0.8) * 0.4 : 0), 0.36];
+          return rimClipBall("spin", a, c);
         case "hesi":
           return [c * 0.42, 0.92 + 0.14 * Math.sin(je * tt(a * 1.15)), 0.34];
         case "inout":
@@ -1163,6 +1413,11 @@
       }));
   }
   var ep = (i) => i.ball;
+  // 멀리서 쏠수록 슛을 조금 더 오래 모은다. 3점 선 근처가 1, 골대 앞은 0.86, 아주 멀면 1.12
+  function charge(n) {
+    if (n.cat !== "shot" || !Ve[n.kind] || !Ve[n.kind].meter || n.x0 === void 0) return 1;
+    return j(0.86, 1.12, tt((ne(n.x0, n.z0) - 2.2) / 7.2));
+  }
   function Eg(i, t, e, n) {
     let s = Ve[e.kind],
       r = kn(t),
@@ -1175,11 +1430,13 @@
     let u = i.rng,
       h = ne(t.vx, t.vz) * 0.006,
       d = Math.abs(Math.atan2(ep(i).x, ep(i).z)),
-      p = s.meter && n > 0.035,
+      p = s.meter && n > 0.035 && (n < 0.2 || (r < 6.2 && d > 0.35 && d < 1.15)),
       m = la.includes(e.kind) && e.kind !== "reverse",
-      x = ep(i).z > 0.1 && (m ? d > 0.45 && d < 1.25 : p && r < 6.2 && d > 0.35 && d < 1.15),
-      g = u.g() * c + (a ? 0 : x && !m ? (n - 0.08) * 1.15 : (n < 0 ? n * 0.8 : n + Math.max(0, n - 0.13) * 2.4) * (1.25 + 0.16 * r)),
-      f = u.g() * (c * 0.8 + h + (s.meter && !x ? Math.max(0, n - 0.08) * 2.4 : 0));
+      // 조금 세게 던진 슛은 백보드를 맞고 들어갈 수 있다. 비스듬한 45도 근처가 가장 잘 들어가고, 멀수록 어렵다
+      x = ep(i).z > 0.1 && (m ? d > 0.2 && d < 1.25 : p && r > 1.2 && r < 10 && d < 1.2),
+      bk = x && !m ? 1 + 0.75 * V(0.25, 0.7, Math.abs(d - 0.75)) + 0.09 * Math.max(0, r - 3.5) : 1,
+      g = u.g() * c * bk + (a ? 0 : x && !m ? (n - 0.08) * 1.15 : (n < 0 ? n * 0.8 : n + Math.max(0, n - 0.13) * 2.4) * (1.25 + 0.16 * r)),
+      f = u.g() * (c * 0.8 * bk + h + (s.meter && !x ? Math.max(0, n - 0.08) * 2.4 : 0));
     (kM(i, t, e, g, f, l ? (e.kind === "floater" ? 0.95 : e.kind === "hook" ? 0.75 : m ? 0.55 : 0.42) : 0.55 + 0.155 * r, x),
       (i.ball.shot.green = a),
       jt(i, "release", { p: t.i, id: e.id, kind: e.kind, auto: e.auto !== void 0, err: n, green: a, contest: o, d: r, meter: !!s.meter }));
@@ -1208,7 +1465,7 @@
     let n = t.act,
       s = i.ball,
       r = s.state === "held" && s.owner === t.i;
-    n.t += Jt;
+    n.t += n.cat === "shot" && !n.done ? Jt / charge(n) : Jt;
     let o = n.t;
     if (n.cat === "move") {
       let l = Fn[n.n],
@@ -1268,7 +1525,7 @@
         let h = n.push * l.fwd;
         we(t, n.fx * h + n.sx * n.burst, n.fz * h + n.sz * n.burst, c.n === "cross" ? j(24, 54, V(0.44, 0.62, u)) : 48);
       }
-      (n.n === "spin" && (t.spin = n.h0 * 2 * je * tt(Te(nu, a)[0])),
+      (n.n === "spin" && (t.spin = n.h0 * 2 * je * tt(Te(RTURN, rimT(a))[0])),
         !n.hit && a > 0.45 && ((n.hit = !0), UM(i, t, n)),
         n.n === "halfspin" && (t.spin = n.h0 * 2.35 * Ig(a)),
         iu[c.n] && !n.sw && u >= 0.5 && ((n.sw = !0), (t.hand = -c.h)),
@@ -1286,7 +1543,7 @@
                     ? 0.31
                     : c.n === "behind"
                       ? 0.7
-                      : 0.5) &&
+                      : 0.42) &&
           ((n.b = !0), jt(i, "bounce", { x: s.x, z: s.z, v: 1 })),
         a >= 1 &&
           ((t.act = null),

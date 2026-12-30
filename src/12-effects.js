@@ -48,6 +48,7 @@
             let s = new yt(this.geo, this.mat);
             return ((s.castShadow = !0), (s.visible = !1), t.add(s), s);
           })),
+          (this.fl = new Flame(t)),
           (this.racks = null),
           (this.last = null));
       }
@@ -227,6 +228,7 @@
       }
       trail(t, e, n) {
         if (!e) return;
+        if (e === "fire") return void this.fl.burn(t, n, 1, this);
         let s = Math.hypot(t.vx, t.vy, t.vz),
           r = Math.min(6, Math.ceil((s * n) / 0.06));
         for (let o = 0; o < r; o++) {
@@ -235,22 +237,7 @@
             c = t.y - t.vy * n * l,
             u = t.z - t.vz * n * l,
             h = () => Math.random() - 0.5;
-          if (e === "fire") {
-            let d = Qi(["#ff3a10", "#ff7a18", "#ffc040"][Math.floor(Math.random() * 3)]).multiplyScalar(2.6);
-            this.add(
-              a + h() * 0.14,
-              c + h() * 0.14,
-              u + h() * 0.14,
-              h() * 0.5,
-              0.6 + Math.random() * 0.7,
-              h() * 0.5,
-              d,
-              0.26 + Math.random() * 0.16,
-              0.28 + Math.random() * 0.28,
-              1.2,
-              -1,
-            );
-          } else {
+          {
             let d = Qi(e).multiplyScalar(1.5);
             this.add(a + h() * 0.03, c + h() * 0.03, u + h() * 0.03, 0, 0, 0, d, 0.17, 0.34, 0.6);
           }
@@ -258,6 +245,7 @@
       }
       update(t, e) {
         this.m.uniforms.uH.value = e / 2;
+        this.fl.update(t);
         let { p: n, v: s, c: r, s: o, l, L: a, k: c, gr: u } = this;
         for (let h = 0; h < Ss; h++) {
           if (l[h] <= 0) {
@@ -276,6 +264,125 @@
             (r[h * 4 + 3] = Math.max(0, l[h] / a[h])));
         }
         for (let h of ["position", "aC", "aS"]) this.g.attributes[h].needsUpdate = !0;
+      }
+    };
+  // ---------------------------------------------------------------- 불붙은 공
+  // 공에서 떨어져 나온 불덩이가 위로 솟으며 찢어진다. 색은 온도(짙은 빨강 -> 주황 -> 노랑 -> 흰빛)로 정하고 끝은 옅은 연기가 된다.
+  var FN = 120,
+    Flame = class {
+      constructor(t) {
+        let n = FN,
+          g = (this.g = new pe()),
+          q = new Float32Array(n * 12),
+          ix = [];
+        for (let i = 0; i < n; i++) (q.set([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], i * 12), ix.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3));
+        this.C = new Float32Array(n * 16);
+        this.I = new Float32Array(n * 16);
+        this.D = new Float32Array(n * 12);
+        g.setAttribute("position", new se(q, 3));
+        g.setAttribute("aC", new se(this.C, 4)); // 자리, 크기
+        g.setAttribute("aI", new se(this.I, 4)); // 나이, 씨앗, 세기, 공을 감싸는 불인지
+        g.setAttribute("aD", new se(this.D, 3)); // 불꽃이 눕는 쪽
+        g.setIndex(ix);
+        g.boundingSphere = new Kn(new D(), 1e4);
+        this.u = { uT: { value: 0 } };
+        let m = new sn({
+          transparent: !0, depthWrite: !1, blending: 5, blendSrc: 201, blendDst: 205, blendSrcAlpha: 201, blendDstAlpha: 205, side: Ge, uniforms: this.u,
+          vertexShader: `attribute vec4 aC,aI; attribute vec3 aD; varying vec2 vQ; varying vec4 vI; varying vec3 vW; varying float vLen;
+void main(){ vQ=position.xy; vI=aI; vec4 c=viewMatrix*vec4(aC.xyz,1.); vec3 d=(viewMatrix*vec4(aD,0.)).xyz; float l=length(d.xy); vec2 up=l>.001?d.xy/l:vec2(0.,1.); vec2 rt=vec2(up.y,-up.x);
+ float st=1.+min(1.6,l*.42); vLen=st; vec2 p=(rt*position.x+up*(position.y*st+(aI.w>.5?(st-1.)*.72+.10:0.)))*aC.w; vW=aC.xyz*(aI.w>.5?0.:1.)+vec3(position.x,position.y*st,0.)*aC.w; c.xy+=p; c.z+=aI.w>.5?.13:0.; gl_Position=aC.w>0.?projectionMatrix*c:vec4(2.,2.,2.,1.); }`,
+          fragmentShader: `varying vec2 vQ; varying vec4 vI; varying vec3 vW; varying float vLen; uniform float uT;
+float h(vec3 p){p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z);}
+float n3(vec3 p){vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float fb(vec3 p){return n3(p)*.55+n3(p*2.1+7.)*.29+n3(p*4.3+3.)*.16;}
+void main(){ float age=vI.x,k=vI.z; vec2 q=vQ; vec3 w=vW*vec3(11.,7.,11.)+vec3(vI.y*17.,-uT*5.2,uT*.9+vI.y*5.);
+ float wr=fb(w*.6+4.)-.5; w.x+=wr*2.6; float n=fb(w); float d;
+ if(vI.w>.5){ float y=(q.y*vLen+(vLen-1.)*.72+.10); float x=q.x+wr*.34*smoothstep(-.2,1.4,y); float r=length(vec2(x,min(y,0.))); float ty=max(0.,y); float wd=mix(.62,.10,smoothstep(0.,1.9,ty)); float body=1.-smoothstep(wd*.55,wd*1.25,ty>0.?abs(x):r);
+  d=body*1.02+(n-.56)*1.9-ty*.52+.10; d*=smoothstep(.18,.62,length(vec2(q.x,y*.92))+.42*smoothstep(.25,.8,y)); d*=smoothstep(1.,.80,abs(q.x))*smoothstep(1.,.86,abs(q.y)); }
+ else { float r=length(q*vec2(1.12,1.)); d=(1.-r)*1.25+(n-.54)*2.1-age*1.05; d*=smoothstep(1.,.62,r); }
+ float ht=clamp(d,0.,1.)*mix(1.,.62,age); float a=smoothstep(.02,.30,d);
+ vec3 c=mix(vec3(.42,.012,.001),vec3(1.,.16,.010),smoothstep(.04,.30,ht)); c=mix(c,vec3(1.,.42,.055),smoothstep(.26,.52,ht)); c=mix(c,vec3(1.,.78,.32),smoothstep(.50,.80,ht)); c=mix(c,vec3(1.,.93,.74),smoothstep(.80,1.,ht));
+ float e=a*(.22+1.25*ht*ht+.55*ht)*k*(vI.w>.5?.95:.62); float sm=a*smoothstep(.55,.95,age)*.16*(1.-smoothstep(.95,1.,age)); vec3 col=c*e*(1.-smoothstep(.70,1.,age))+vec3(.03)*sm; float al=clamp(a*.42*k*(1.-age)+sm,0.,1.);
+ if(e+sm<.004) discard; gl_FragColor=vec4(col,al); }`,
+        });
+        this.m = new yt(g, m);
+        this.m.frustumCulled = !1;
+        this.m.renderOrder = 7;
+        this.m.visible = !1;
+        t.add(this.m);
+        this.p = Array.from({ length: n }, () => ({ l: 0, L: 1, s: 0, k: 0, sd: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 }));
+        this.at = 0;
+        this.cores = [];
+        this.acc = 0;
+        this.seed = 1;
+      }
+      // o = 불이 붙은 공, k = 불의 세기
+      burn(o, n, k, tr) {
+        let v = Math.hypot(o.vx, o.vy, o.vz);
+        this.cores.length < 6 && this.cores.push({ o, k, x: o.x, y: o.y, z: o.z, vx: tt(o.vx, -14, 14), vy: tt(o.vy, -14, 14), vz: tt(o.vz, -14, 14) });
+        this.acc += n * (46 + Math.min(110, v * 13)) * (0.55 + 0.45 * k);
+        let c = Math.min(9, Math.floor(this.acc));
+        this.acc -= c;
+        for (let i = 0; i < c; i++) {
+          let f = Math.random(),
+            r = () => Math.random() - 0.5,
+            q = this.p[(this.at = 6 + ((this.at - 5) % (FN - 6)))];
+          Object.assign(q, {
+            x: o.x - o.vx * n * f + r() * 0.13,
+            y: o.y - o.vy * n * f + r() * 0.11 + 0.03,
+            z: o.z - o.vz * n * f + r() * 0.13,
+            vx: o.vx * 0.13 + r() * 0.5,
+            vy: o.vy * 0.1 + 0.75 + Math.random() * 0.8,
+            vz: o.vz * 0.13 + r() * 0.5,
+            l: 0,
+            s: (0.12 + Math.random() * 0.085) * (0.8 + 0.2 * k),
+            k: 0.62 + 0.38 * k,
+            sd: Math.random() * 9,
+          });
+          q.L = 0.24 + Math.random() * 0.26;
+          q.on = 1;
+        }
+        // 튀는 불티
+        if (Math.random() < n * 26 * k) {
+          let r = () => Math.random() - 0.5;
+          tr.add(o.x + r() * 0.18, o.y + r() * 0.16, o.z + r() * 0.18, o.vx * 0.22 + r() * 1.5, 0.9 + Math.random() * 1.3, o.vz * 0.22 + r() * 1.5, Qi(Math.random() < 0.5 ? "#ff8a2a" : "#ffb54a").multiplyScalar(4), 0.022 + Math.random() * 0.018, 0.4 + Math.random() * 0.7, 1.3, -0.5);
+        }
+      }
+      update(n) {
+        this.u.uT.value = (this.u.uT.value + n) % 500;
+        let { C, I, D: Dd } = this,
+          live = 0,
+          put = (i, x, y, z, s, a, sd, k, core, dx, dy, dz) => {
+            for (let j = i * 4; j < i * 4 + 4; j++) ((C[j * 4] = x), (C[j * 4 + 1] = y), (C[j * 4 + 2] = z), (C[j * 4 + 3] = s), (I[j * 4] = a), (I[j * 4 + 1] = sd), (I[j * 4 + 2] = k), (I[j * 4 + 3] = core), (Dd[j * 3] = dx), (Dd[j * 3 + 1] = dy), (Dd[j * 3 + 2] = dz));
+          };
+        for (let i = 0; i < 6; i++) {
+          let c = this.cores[i];
+          if (c) {
+            live = 1;
+            // 위로 솟는 힘과 날아가며 받는 바람이 불꽃을 눕힌다
+            put(i, c.x, c.y, c.z, 0.235, 0.1, i * 1.7, c.k, 1, -c.vx * 0.42, 1.5 - c.vy * 0.42, -c.vz * 0.42);
+          } else put(i, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0);
+        }
+        for (let i = 6; i < FN; i++) {
+          let q = this.p[i];
+          if (!q.on) {
+            put(i, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0);
+            continue;
+          }
+          q.l += n;
+          let a = q.l / q.L;
+          if (a >= 1) {
+            ((q.on = 0), put(i, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0));
+            continue;
+          }
+          live = 1;
+          let dr = Math.exp(-2.2 * n);
+          ((q.vx *= dr), (q.vz *= dr), (q.vy += 1.9 * n), (q.x += q.vx * n), (q.y = Math.max(0.05, q.y + q.vy * n)), (q.z += q.vz * n));
+          put(i, q.x, q.y, q.z, q.s * (0.75 + 0.6 * a), a, q.sd, q.k * (1 - 0.35 * a), 0, q.vx, q.vy, q.vz);
+        }
+        this.cores.length = 0;
+        this.m.visible = !!live;
+        if (live) for (let k of ["aC", "aI", "aD"]) this.g.attributes[k].needsUpdate = !0;
       }
     };
   var Dp = [

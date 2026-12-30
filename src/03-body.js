@@ -275,7 +275,8 @@
           A = ze(x * I, j(-0.3, -0.55, w), j(-1, 0.75, w))
             .multiplyScalar(1 - M * 0.88)
             .add(ze(x * T[0], T[1], T[2]).multiplyScalar(9 * M))
-            .applyQuaternion(l),
+            .applyQuaternion(l)
+            .lerp(ze(x * 0.54, -0.9, -0.9), v && v.po ? b : 0),
           k = this.limb(g, y, this.len.ua, this.len.la, A, "upArm" + m, "loArm" + m, "ua" + m, "la" + m),
           U = ze().crossVectors(k.dir, k.po).multiplyScalar(-x).normalize(),
           C = ze().crossVectors(k.dir, U).normalize(),
@@ -899,6 +900,7 @@
         );
       }
       loco(t, e, n, s, r, o) {
+        if (o) return ((this.bk = !1), this.rimPose(this.rimRaw(t, e, n, s, r)));
         let l = V(0.25, 1.2, n),
           a = V(1.9, 4.2, n),
           c = n > 0.3 ? Math.atan2(s, r) : 0;
@@ -1301,7 +1303,7 @@
             (w = v === "stutgo" ? 0.32 : ms(a).n === "legs" ? 0.15 : ["snatch", "stutter", "hesiesc"].includes(a.n) ? 0.22 : 0.16));
         else if (c && a && a.n === "ready")
           ((y = vn("pump", 0.3)), (y.P[1] -= 0.02), (v = "ready"), (b = { x: 0, y: lt.rimY, z: 0 }), (w = 0.22));
-        else if ((c && t.phase !== "check") || (c && s === "dribble")) ((y = this.loco(e, n, x, p, m, !0)), (b = { x: 0, y: 2.6, z: 0 }));
+        else if ((c && t.phase !== "check") || (c && s === "dribble")) ((y = this.loco(e, n, x, p, m, !0)), (_ = 0.35), (b = { x: 0, y: 2.6, z: 0 }));
         else if (
           !c &&
           !t.solo &&
@@ -1327,7 +1329,7 @@
           b = l;
         } else {
           if (((y = this.loco(e, n, x, p, m, !1)), (b = o), t.phase === "check"))
-            ((y = this.loco(e, n, x, p, m, !0)), (b = { x: 0, y: 2.6, z: 0 }));
+            ((y = this.loco(e, n, x, p, m, c)), (b = { x: 0, y: 2.6, z: 0 }));
           else if (o.state === "air" && t.phase === "live" && er(o.x - e.x, o.z - e.z) < 2.2 && o.y > 1.5)
             ((y.aL = [0.16, 0.2, 0.36]),
               (y.aR = [0.16, 0.2, 0.36]),
@@ -1458,6 +1460,7 @@
               H.f.lerp(O, q).normalize(),
               H.w < 0.02 ? H.at.copy(L.at) : H.at.lerp(L.at, L.soft ? 1 - Math.exp(-n * 30) : 1),
               (H.curl += ((L.curl ?? 0.28) - H.curl) * q),
+              (H.po = L.po || 0),
               z(L.w ?? 1, a && a.cat !== "move" ? 30 : 46));
           } else z(0, 20);
         }
@@ -1594,6 +1597,8 @@
               (f["g" + M] = [0.18]),
               (f["w" + M] = [j(f["w" + M][0], -0.35, A)]));
           };
+        this.rx = u === "inout" || u === "behind" || u === "shamgod";
+        if (this.rimKind(e, l)) return [this.rimPose(this.rimClip(t, e, l, n, s, r, o)), "loco", 0.3];
         if (u === "spin")
           return (
             (f = vn(
@@ -1916,7 +1921,8 @@
           a = (x) => (x > 0 ? "L" : "R"),
           c = (x) => Rt(s.x, Math.max(s.y, x), s.z),
           u = (x, g = 1, f = Rt(-x * 0.12, -1, 0.05)) => l(a(x), f, Rt(-x * 0.15, -0.15, 1), { w: g, b: c(0.66), curl: 0.22 });
-        if (!n || (n.n === "catch" && n.t > 0.12)) return u(r);
+        if (!n || (n.n === "catch" && n.t > 0.12)) return this.rimHold(t, s);
+        if (n.cat === "move" && !["jab", "halfspin"].includes(n.n) && !["behind", "shamgod"].includes(ms(n).n)) return this.rimHold(t, s);
         if (n.cat === "move") {
           let x = ms(n),
             g = x.u,

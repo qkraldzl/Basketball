@@ -42,14 +42,14 @@
     PNAME = ["제이 콜린스", "말릭 콜", "마커스 리드", "디온 블레이크", "레오 베가", "케이 포터"],
     // 선수 여섯 명. who = 얼굴 번호, 같은 사람이 다른 옷을 입을 수도 있다
     wo = [
-      { ko: "제이", need: 0, who: 0, base: "#f1efe8", trim: "#143872", ink: "#153882", shoe: "#1d4fae", glow: "#62edff", back: "JAY", num: "07", wrist: "#f4f4f4", leg: 1 },
-      { ko: "말릭", need: 0, who: 1, base: "#4733b1", trim: "#c0afff", ink: "#ffffff", shoe: "#b9a6f2", glow: "#bdadff", back: "COLE", num: "16", sleeve: "R", slc: "#f1f1f4" },
-      { ko: "마커스", need: 0, who: 2, base: "#f05b1a", trim: "#191d2b", ink: "#151928", shoe: "#17181d", glow: "#ff9657", back: "REED", num: "34", wrist: "#1b1c22", leg: 1 },
-      { ko: "디온", need: 0, who: 3, base: "#171923", trim: "#ff6633", ink: "#fff5e8", shoe: "#ff6a34", glow: "#ff6633", back: "TIDE", num: "23", sleeve: "L", slc: "#1b1d26" },
-      { ko: "레오", need: 0, who: 4, base: "#171923", trim: "#ff6633", ink: "#fff5e8", shoe: "#eceae6", glow: "#ff6633", back: "VEGA", num: "13", wrist: "#f4f4f4" },
-      { ko: "케이", need: 0, who: 5, base: "#171923", trim: "#ff6633", ink: "#fff5e8", shoe: "#ff6a34", glow: "#ff6633", back: "KAY", num: "55", wrist: "#ff6633", leg: 1 },
-      { ko: "네온 제이", need: 3, who: 0, base: "#10131f", trim: "#ff2d8e", ink: "#f6f7fb", shoe: "#f2f3f7", glow: "#ff2d8e", back: "JAY", num: "07", sleeve: "R" },
-      { ko: "황금 말릭", need: 8, who: 1, base: "#b98612", trim: "#15120a", ink: "#15120a", shoe: "#f0c544", glow: "#ffd23f", back: "COLE", num: "16", sleeve: "R" },
+      { ko: "제이", need: 0, who: 0, base: "#f1efe8", trim: "#143872", ink: "#153882", shoe: "#f3f2ee", glow: "#62edff", back: "JAY", num: "07", leg: -1, lc: "#17233c", wrist: "#f5f4ee" },
+      { ko: "말릭", need: 0, who: 1, base: "#4733b1", trim: "#c0afff", ink: "#ffffff", shoe: "#f3f2ee", glow: "#bdadff", back: "COLE", num: "16", sleeve: "R", slc: "#f5f4ee", leg: 1, lc: "#221c35", wrist: "#f5f4ee" },
+      { ko: "마커스", need: 0, who: 2, base: "#f05b1a", trim: "#191d2b", ink: "#151928", shoe: "#f3f2ee", glow: "#ff9657", back: "REED", num: "34", sleeve: "L", slc: "#171620", wrist: "#f5f4ee" },
+      { ko: "디온", need: 0, who: 3, base: "#171923", trim: "#ff6633", ink: "#fff5e8", shoe: "#f3f2ee", glow: "#ff6633", back: "TIDE", num: "23", leg: -1, lc: "#1b1b22", wrist: "#f5f4ee" },
+      { ko: "레오", need: 0, who: 4, base: "#171923", trim: "#ff6633", ink: "#fff5e8", shoe: "#f3f2ee", glow: "#ff6633", back: "VEGA", num: "13", sleeve: "R", slc: "#f5f4ee", wrist: "#f5f4ee" },
+      { ko: "케이", need: 0, who: 5, base: "#171923", trim: "#ff6633", ink: "#fff5e8", shoe: "#f3f2ee", glow: "#ff6633", back: "KAY", num: "55", sleeve: "L", slc: "#171620", leg: -1, lc: "#1b1b22", wrist: "#f5f4ee" },
+      { ko: "네온 제이", need: 3, who: 0, base: "#10131f", trim: "#ff2d8e", ink: "#f6f7fb", shoe: "#f3f2ee", glow: "#ff2d8e", back: "JAY", num: "07", leg: -1, lc: "#17233c", wrist: "#ff2d8e" },
+      { ko: "황금 말릭", need: 8, who: 1, base: "#b98612", trim: "#15120a", ink: "#15120a", shoe: "#f3f2ee", glow: "#ffd23f", back: "COLE", num: "16", sleeve: "R", slc: "#f5f4ee", leg: 1, lc: "#15120a", wrist: "#f5f4ee" },
     ].map((i) => ({ ui: Vt, ...i, name: PNAME[i.who] })),
     Ia = [
       { ko: "가죽", need: 0, base: "#b35a2b", trim: "#241009" },
@@ -183,7 +183,7 @@
       (e0 = (await new Yh().parseAsync(Mg.slice().buffer, "")).scene),
       loadPeople(),
       addSkin(e0),
-      await Promise.all([EYEPIC, SKINS[0]].map((q) => pic(q).ready)),
+      await Promise.all([pic(SKINS[0]).ready, facePic().ok]),
       Z.begin(),
       Z.loading(0.75, "공에 바람 넣는 중"),
       await Xp(),
@@ -204,7 +204,7 @@
       qe && setTimeout(() => rn.set("boot", 0), 12e3),
       (nt = "menu"),
       (fe = 0),
-      Uu(location.hash.slice(1)).length === 6 && $a(2, Uu(location.hash.slice(1))),
+      Uu(location.hash.slice(1)).length === 6 && $a(2, Uu(location.hash.slice(1)), isMeet()),
       (Qp = performance.now()),
       requestAnimationFrame(bx));
   }
@@ -234,13 +234,15 @@
         ((t.i = e), (t.g.visible = !0));
       }));
   }
-  function $a(i, t = "") {
+  // 주소의 #m123456 은 둘 중 먼저 연 사람이 방장이 되는 만남 링크
+  var isMeet = () => /^#m\d{6}$/.test(location.hash);
+  function $a(i, t = "", mt = !1, ho = !1) {
     (xt && xt.close(),
       Hi(),
       (nt = "lobby"),
       (Yp = 0),
       (Kl = 0),
-      (xt = new Pu({ n: i, code: t, kit: Bi[0], kits: wo.length, court: rn.get("duel2", "hangang") })),
+      (xt = new Pu({ n: i, code: t, kit: Bi[0], kits: wo.length, court: rn.get("duel2", "hangang"), meet: mt, host: ho })),
       zr(xt.map));
   }
   function gx() {
@@ -284,6 +286,7 @@
       Dr.material.color.set(_e).multiplyScalar(1.9));
   }
   function jw() {
+    if (xt.flip) return $a(xt.n, xt.code, !0, xt.flip === "host");
     if ((xt.tick(), xt.state === "dead")) {
       ((xt.match = null), nt !== "lobby" && nt !== "enter" && ((mn = 0), (Dr.visible = !1), La([ar]), Hi(), (nt = "lobby"), ct.fail()));
       return;
@@ -352,11 +355,20 @@
     i[0] === "d" && (i === "dx" ? (Ur = Ur.slice(0, -1)) : Ur.length < 6 && (Ur += i[1]), Ur.length === 6 && $a(2, Ur));
   }
   var Pe0 = new D();
+  // 얼굴 그림의 살색에 맞춰 목, 팔, 다리의 색을 옮긴다
+  function skinTone(e) {
+    let c = PB.a["c" + e],
+      m = [0, 0, 0],
+      n = c.length / 3;
+    for (let v = 0; v < n; v++) for (let k = 0; k < 3; k++) m[k] += Math.pow(c[v * 3 + k] / 255, 2.2) / n;
+    let w = new bt(FTONE[e]);
+    return new D(w.r / m[0], w.g / m[1], w.b / m[2]).multiplyScalar(1.12);
+  }
   function Kw(i, t, e) {
     let w = wo.find((q) => q.who === e),
       n = { ...wo[i], num: w.num, back: w.back },
       s = bp[e],
-      r = l1({ ...n, name: n.back, face: o1(s) }),
+      r = l1({ ...n, name: n.back, face: o1(s), tone: skinTone(e) }),
       o = new uu(e0, r, t);
     return (
       (o.mats = r),
@@ -729,7 +741,7 @@
   addEventListener("pointercancel", (i) => Ke.up(i.pointerId));
   addEventListener("hashchange", () => {
     let i = Uu(location.hash.slice(1));
-    i.length === 6 && nt !== "load" && $a(2, i);
+    i.length === 6 && nt !== "load" && $a(2, i, isMeet());
   });
   addEventListener("pointermove", (i) => {
     if (nt === "load") return;
@@ -1157,17 +1169,7 @@
             Fi.cheer(i.kind === "dunk" ? 1 : i.pts > 1 ? 0.62 : 0.42),
             i.kind === "dunk"
               ? ct.cheer(1.5)
-              : (ct.cheer(i.pts > 1 ? 0.8 : 0.5),
-                Z.pop(
-                  i.bank
-                    ? "백보드 맞고 들어갔다"
-                    : i.rims > 1
-                      ? "림을 타고 들어갔다"
-                      : i.swish && i.d > 3
-                        ? "깨끗하게 들어갔다"
-                        : "들어갔다",
-                  { big: 1, z: 52, g: Vt, life: 1.4 },
-                )),
+              : ct.cheer(i.pts > 1 ? 0.8 : 0.5),
             (re.after = i.p));
           break;
         case "violation":
@@ -1514,10 +1516,20 @@
     {
       let m = (ot.players[ot.ball.owner] || ot.players[mn]).act;
       if (n > 0) {
+        let hot = rt ? rt.streak >= 3 || rt.mult >= 5 : !xt && !$n && Ue.hot >= 3 && ot.ball.owner === 0;
         for (let x of [ot.ball, ...ot.extra]) x.state === "air" && x.tr && x.shot && !x.shot.dead && Pe.trail(x, x.tr, n);
         m && m.cat === "dunk" && m.j && !m.done
-          ? Pe.trail(ot.ball, rt && rt.mult >= 5 ? "fire" : Vt, n)
-          : ot.ball.state === "held" && rt && rt.mult >= 7 && Pe.trail(ot.ball, "fire", n * 0.22);
+          ? Pe.trail(ot.ball, hot ? "fire" : Vt, n)
+          : ot.ball.state === "held" && hot && Pe.fl.burn(ot.ball, n, 0.7, Pe);
+        // 불빛이 손과 바닥을 비춘다
+        let lit = Pe.fl.cores[0];
+        if (!glowBall()) {
+          let v = lit ? (4.2 + 1.5 * Math.sin(hn * 31) + 1 * Math.sin(hn * 53 + 1)) * lit.k : 0;
+          Zl.color.set("#ff7a26");
+          Zl.position.copy(pn.position);
+          lit && ((Zl.position.x = lit.x), (Zl.position.y = lit.y + 0.12), (Zl.position.z = lit.z));
+          Zl.intensity += (v - Zl.intensity) * 0.35;
+        } else Zl.color.set("#b8ff3a");
       }
       if ((Pe.extras(ot.extra, n), Pe.update(n, Is.height), rt && rt.k === "race")) {
         let x = Hn[rt.i],
