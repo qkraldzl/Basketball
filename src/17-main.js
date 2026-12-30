@@ -39,8 +39,8 @@
       : rn.get("low", !1)
         ? { low: !0, msaa: 0, shadow: 1024, refl: 0.35, rain: 700, dpr: 1 }
         : { low: !1, msaa: 4, shadow: 2048, refl: 0.5, rain: 1500, dpr: 1.5 },
-    PNAME = ["제이 콜린스", "말릭 콜", "마커스 리드", "디온 블레이크", "레오 베가", "케이 포터"],
-    // 선수 여섯 명. who = 얼굴 번호, 같은 사람이 다른 옷을 입을 수도 있다
+    PNAME = ["제이 콜린스", "말릭 콜", "마커스 리드", "디온 블레이크", "레오 베가", "케이 포터", "테오 레인"],
+    // 선수 일곱 명. st = 능력(없으면 보통). three 1이면 3점 슛 전문. who = 얼굴 번호, 같은 사람이 다른 옷을 입을 수도 있다
     wo = [
       { ko: "제이", need: 0, who: 0, base: "#f1efe8", trim: "#143872", ink: "#153882", shoe: "#f3f2ee", glow: "#62edff", back: "JAY", num: "07", leg: -1, lc: "#17233c", wrist: "#f5f4ee" },
       { ko: "말릭", need: 0, who: 1, base: "#4733b1", trim: "#c0afff", ink: "#ffffff", shoe: "#f3f2ee", glow: "#bdadff", back: "COLE", num: "16", sleeve: "R", slc: "#f5f4ee", leg: 1, lc: "#221c35", wrist: "#f5f4ee" },
@@ -48,6 +48,7 @@
       { ko: "디온", need: 0, who: 3, base: "#171923", trim: "#ff6633", ink: "#fff5e8", shoe: "#f3f2ee", glow: "#ff6633", back: "TIDE", num: "23", leg: -1, lc: "#1b1b22", wrist: "#f5f4ee" },
       { ko: "레오", need: 0, who: 4, base: "#171923", trim: "#ff6633", ink: "#fff5e8", shoe: "#f3f2ee", glow: "#ff6633", back: "VEGA", num: "13", sleeve: "R", slc: "#f5f4ee", wrist: "#f5f4ee" },
       { ko: "케이", need: 0, who: 5, base: "#171923", trim: "#ff6633", ink: "#fff5e8", shoe: "#f3f2ee", glow: "#ff6633", back: "KAY", num: "55", sleeve: "L", slc: "#171620", leg: -1, lc: "#1b1b22", wrist: "#f5f4ee" },
+      { ko: "테오", need: 0, who: 6, base: "#123f5e", trim: "#8ff0dc", ink: "#effffb", shoe: "#f3f2ee", glow: "#56f0d0", back: "RAIN", num: "03", sleeve: "R", slc: "#f5f4ee", wrist: "#f5f4ee", st: { three: 1 }, tag: "3점 전문" },
       { ko: "네온 제이", need: 3, who: 0, base: "#10131f", trim: "#ff2d8e", ink: "#f6f7fb", shoe: "#f3f2ee", glow: "#ff2d8e", back: "JAY", num: "07", leg: -1, lc: "#17233c", wrist: "#ff2d8e" },
       { ko: "황금 말릭", need: 8, who: 1, base: "#b98612", trim: "#15120a", ink: "#15120a", shoe: "#f3f2ee", glow: "#ffd23f", back: "COLE", num: "16", sleeve: "R", slc: "#f5f4ee", leg: 1, lc: "#15120a", wrist: "#f5f4ee" },
     ].map((i) => ({ ui: Vt, ...i, name: PNAME[i.who] })),
@@ -66,7 +67,8 @@
     Ei = {},
     Pe = null,
     Mo = rn.get("best", {}),
-    Bi = rn.get("wear", [0, 0]),
+    // 테오(6번)를 끼워 넣기 전에 저장된 번호는 한 칸 민다
+    Bi = rn.get("wear7", null) || ((b) => [b[0] > 5 ? b[0] + 1 : b[0], b[1]])(rn.get("wear", [0, 0])),
     di = [0, 0],
     Wp = !1,
     ux = "",
@@ -297,15 +299,31 @@
     } catch {}
     (zr($r), La([ar]), Hp(ar.g, !1), Hi(), (nt = "menu"), (fe = 0));
   }
+  // 3대3에 나올 얼굴: 사람은 고른 선수 그대로, 나머지 자리는 겹치지 않게 컴퓨터가 채운다
+  function lineup(seats) {
+    let out = Array(6).fill(-1),
+      used = new Set();
+    seats.forEach((s, r) => {
+      let w = s && wo[s.kit] ? wo[s.kit].who : -1;
+      w >= 0 && !used.has(w) && ((out[r] = w), used.add(w));
+    });
+    for (let r = 0; r < 6; r++)
+      if (out[r] < 0) {
+        let w = [r, 0, 1, 2, 3, 4, 5, 6].find((q) => !used.has(q));
+        ((out[r] = w), used.add(w));
+      }
+    return out;
+  }
   function Gw() {
     (zr(xt.map), (mn = xt.me));
     let i = ot.players[mn].tm,
       t = Bi[0],
-      e = xt.n === 2 && xt.seats[1 - mn] ? xt.seats[1 - mn].kit : 3;
+      e = xt.n === 2 && xt.seats[1 - mn] ? xt.seats[1 - mn].kit : 3,
+      who = xt.n === 6 ? lineup(xt.seats) : [];
     (La(
       ot.players.map((s, r) =>
         // 1대1에서 같은 사람을 골랐으면 상대를 다른 선수로, 옷 색만 같으면 다른 색 옷으로 보여 준다
-        xt.n === 2 ? (r === mn ? Ql(t) : wo[e].who === wo[t].who ? Ql(t === 3 ? 0 : 3) : Ql(wo[e].base === wo[t].base ? 0 : e, wo[e].who)) : s.tm === i ? Ql(0, r % 3) : Ql(3, 3 + (r % 3)),
+        xt.n === 2 ? (r === mn ? Ql(t) : wo[e].who === wo[t].who ? Ql(t === 3 ? 0 : 3) : Ql(wo[e].base === wo[t].base ? 0 : e, wo[e].who)) : Ql(s.tm === i ? 0 : 3, who[r]),
       ),
     ),
       Ni.forEach((s, r) => {
@@ -871,7 +889,7 @@
       ct.fail();
       return;
     }
-    ((Bi[i] = t), rn.set("wear", Bi), ct.ui(1), i ? n0(t) : Ww(t));
+    ((Bi[i] = t), rn.set("wear7", Bi), ct.ui(1), i ? n0(t) : Ww(t));
   }
   function Zw() {
     let i = Nn(),
@@ -1117,7 +1135,7 @@
           (ct.squeak(), Z.pop(t ? "흔들렸다!" : "휘청!", { at: sr(i.d), c: Nt, z: 26 }));
           break;
         case "ankle":
-          (ct.fall(), Z.pop("앵클 브레이커", { big: 1, c: "#fff", g: _e, life: 1.7 }), rx("ankle", { p: i.p, d: i.d }), (rr = 0.4));
+          (ct.fall(), Z.pop("앵클 브레이커", { big: 1, z: 54, y: 0.2, c: "#fff", g: _e, life: 1.2 }));
           break;
         case "shotStart":
           t && !e && i.kind !== "jumper" && Z.pop(i.ko, { c: Nt });
@@ -1317,12 +1335,6 @@
         let f = re.side;
         (ui.set(f * 2.1, 1.7, Math.max(4.9, m.z + 3.6)), Yi.set(m.x * 0.6, j(1.7, 2.35, g), m.z * 0.5), (o = 43), (r = 6.5), (l = 0));
       } else c(n, e);
-    } else if (re.kind === "ankle" && re.t < 1.5) {
-      let m = t.players[re.p],
-        x = t.players[re.d],
-        g = (m.x + x.x) / 2,
-        f = (m.z + x.z) / 2;
-      (ui.set(g + re.side * 3.1, 0.95, f + 3.2), Yi.set(g, 0.85, f), (o = 38), (r = 4.5), (l = 0.006), (Pr = ui.distanceTo(Yi)));
     } else if ((t.phase === "dead" && re.after !== void 0 && t.pt > 0.75 && t.deadT > 1.6) || nt === "over") {
       let m =
         t.players[
@@ -1766,6 +1778,7 @@
   }
   rn.get("music", !0) === !1 && (Fl.music = !1);
   window.__g = {
+    rules: { uo, ua, Nn, Ru, Z1, lane, seatStats, EASY, kn },
     get duel() {
       return xt;
     },
@@ -1775,6 +1788,7 @@
     hand: Ke,
     tapRoom: Yl,
     openRoom: $a,
+    pickKit: s0,
     setMap: zr,
     get view() {
       return Xu;

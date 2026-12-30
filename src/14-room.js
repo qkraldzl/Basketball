@@ -363,6 +363,7 @@
         ((this.again = !0), !this.host && this.net && this.net.put({ r: ++this.rn }));
       }
       tick() {
+        this.match && seatStats(this.match, this.seats);
         if (this.state === "dead" || !this.net) return;
         let t = yo();
         // 방장끼리는 서로 못 들으므로, 만남 링크의 방장은 혼자 있는 동안 손님 귀로도 듣는다

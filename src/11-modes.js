@@ -1096,13 +1096,14 @@
           g.restore();
           ok
             ? (i.text(p.ko, x + w / 2, y + hh - 18 * o, d ? 16 : 21, { al: "center", w: 900, plain: 1 }),
-              d || i.text(p.num, x + 12 * o, y + 20 * o, 24, { w: 900, c: p.base === "#f1efe8" ? p.ink : "#fff", plain: 1 }))
+              d || i.text(p.num, x + 12 * o, y + 20 * o, 24, { w: 900, c: p.base === "#f1efe8" ? p.ink : "#fff", plain: 1 }),
+              p.tag && ((g.fillStyle = HOT), para(g, x + w - (o < 0.6 ? 50 : 74) * o, y + 5 * o, (o < 0.6 ? 46 : 70) * o, 22 * o, 3 * o), g.fill(), i.text(o < 0.6 ? p.tag.slice(0, 2) : p.tag, x + w - (o < 0.6 ? 27 : 39) * o, y + 17 * o, 14, { al: "center", w: 900, plain: 1 })))
             : (Bl(i, x + w / 2 - 14 * o, y + hh - 20 * o, 9 * o, !0), i.text(String(p.need), x + w / 2 + 4 * o, y + hh - 18 * o, 21, { w: 900, plain: 1 }));
           i.hits.push({ id: `${d ? "b" : "k"}${m}`, x, y, w, h: hh });
         }));
     };
-    let hh = Math.min(168 * o, (i.h - 480 * o) / 2);
-    (a("선수", t, 142 * o, 0, 4, 148 * o, hh),
+    let hh = Math.min(158 * o, (i.h - 480 * o) / 2);
+    (a("선수", t, 142 * o, 0, 5, 124 * o, hh),
       a("공", e, 142 * o + 2 * hh + 78 * o, 1, 5, 115 * o, 100 * o),
       i.button("back", "돌아가기", l, i.h - 92 * o, 240 * o, 56 * o, s[0] === 2),
       i.text(i.pad ? "별은 컴퓨터에서 도전 모드로 모아요" : "화살표로 고르고 Enter로 정하기. 별을 모으면 열려요", l + 280 * o, i.h - 62 * o, 18, { w: 600, c: "#c3d1e2", plain: 1 }));

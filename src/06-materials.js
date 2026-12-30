@@ -1,6 +1,6 @@
   // ---------------------------------------------------------------- 피부, 유니폼, 신발, 공
-  // 선수 6명의 살색 (눈꺼풀을 칠할 때 쓴다)
-  var FTONE = ["#b87c5d", "#874f33", "#764332", "#a16b51", "#bf8360", "#70422e"];
+  // 선수들의 살색 (눈꺼풀을 칠할 때 쓴다)
+  var FTONE = ["#b87c5d", "#874f33", "#764332", "#a16b51", "#bf8360", "#70422e", "#b8815f"];
   var aw = `
 float h31(vec3 p){p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z);}
 float vn(vec3 p){vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}

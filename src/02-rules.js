@@ -151,7 +151,7 @@
       e
     );
   }
-  var wM = { spd: 1, handle: 1, shot: 1, jump: 1, steal: 1 },
+  var wM = { spd: 1, handle: 1, shot: 1, jump: 1, steal: 1, three: 0 },
     TM = (i, t) => ({
       i,
       x: 0,
@@ -194,6 +194,8 @@
     let c = {
       win: l ? l.win : lt.win,
       limit: l ? l.clock : lt.clock,
+      keep: !!(l && l.keep), // 위너스 룰: 넣은 팀이 계속 공격
+      hum: null,
       lite: a,
       mode: r,
       free: !!r,
@@ -1162,13 +1164,15 @@
       ((s.shake * (0.4 + 1.05 * d) * e.fresh * (1 + t.rhythm * 0.1) * a * t.st.handle) / n.st.handle) *
       (n.act && n.act.n === "steal" ? 1.5 : 1);
     if (((n.bal -= p), (n.lag = Math.max(n.lag, 0.1 + p * 0.55)), jt(i, "shake", { p: t.i, hit: p }), n.bal <= 0)) {
-      let m = d > 0.85 && t.rhythm >= 2;
+      let m = d > 0.85 && t.rhythm >= 2 && i.t - (i.ank ?? -99) > 6;
+      m && (i.ank = i.t);
+     
       ((n.bal = 0.75),
         (n.act = null),
         hi(n, {
           cat: "down",
           n: m ? "fall" : "stumble",
-          T: m ? 1.75 : 0.8,
+          T: m ? 1.5 : 0.8,
           dir: Math.sign(u * Math.cos(n.yaw) - h * Math.sin(n.yaw)) || 1,
         }),
         m && t.stats.ankles++,
@@ -1344,6 +1348,7 @@
         held: !0,
         x0: t.x,
         z0: t.z,
+        th: t.st.three,
       });
     if (s === "hopj") {
       let p = ne(e.mx, e.mz),
@@ -1367,8 +1372,9 @@
     jt(i, "shotStart", { p: t.i, kind: s, ko: h.ko });
   }
   // 초록 칸의 반쪽 너비. 멀수록 좁다
-  function greenHalf(r, shot = 1) {
-    return (0.022 + 0.007 * shot) * j(1, 0.62, V(5, 9, r));
+  // three = 3점 전문 선수. 멀리서 쏠 때만 넓어진다
+  function greenHalf(r, shot = 1, three = 0) {
+    return (0.022 + 0.007 * shot) * j(1, 0.62, V(5, 9, r)) * (1 + 1.3 * three * V(4.4, 6.2, r));
   }
   function op(i, t) {
     let e = 0;
@@ -1428,10 +1434,14 @@
       o = op(i, t),
       l = !s.meter,
       far = V(5.6, 7, r),
-      a = s.meter && Math.abs(n) < greenHalf(r, t.st.shot) && o < j(0.75, 0.6, far);
+      T3 = s.meter ? t.st.three * V(4.4, 6.2, r) : 0,
+      a = s.meter && Math.abs(n) < greenHalf(r, t.st.shot, t.st.three) && o < j(0.75, 0.6, far) + 0.15 * T3,
+      n0 = n;
     ((e.done = !0), (e.rel0 = e.t), t.stats.tried++);
     let c = (s.sig + s.per * Math.max(0, r - 1.5)) / t.st.shot + s.con * o * (1.1 - 0.1 * t.st.shot);
     a && (c *= 0.13 + o * j(0.5, 0.8, far) + 0.14 * far);
+    // 전문 선수는 타이밍이 조금 어긋나도 덜 빗나간다
+    ((c *= 1 - 0.5 * T3), (n *= 1 - 0.72 * T3));
     let u = i.rng,
       h = ne(t.vx, t.vz) * 0.006,
       d = Math.abs(Math.atan2(ep(i).x, ep(i).z)),
@@ -1444,7 +1454,7 @@
       f = u.g() * (c * 0.8 * bk + h + (s.meter && !x ? Math.max(0, n - 0.08) * 2.4 : 0));
     (kM(i, t, e, g, f, l ? (e.kind === "floater" ? 0.95 : e.kind === "hook" ? 0.75 : m ? 0.55 : 0.42) : 0.55 + 0.155 * r, x),
       (i.ball.shot.green = a),
-      jt(i, "release", { p: t.i, id: e.id, kind: e.kind, auto: e.auto !== void 0, err: n, green: a, contest: o, d: r, meter: !!s.meter }));
+      jt(i, "release", { p: t.i, id: e.id, kind: e.kind, auto: e.auto !== void 0, err: n0, green: a, contest: o, d: r, meter: !!s.meter }));
   }
   var Rl = { mx: 0, mz: 0, sprint: !1, shoot: !1, steal: !1, move: null, oop: !1, pump: !1, burst: !1, pass: !1, hands: !1, want: null },
     Nn = () => ({ ...Rl });
@@ -1821,6 +1831,29 @@
     }
     return s;
   };
+  // 패스 길의 여유(m). 공이 날아가는 동안 수비가 손을 뻗어 닿을 수 있으면 0보다 작다
+  function lane(i, t, e) {
+    let b = i.ball,
+      T = tt(ne(e.x - b.x, e.z - b.z) / 11.5, 0.22, 0.85),
+      x = e.x + e.vx * T * 0.75,
+      z = e.z + e.vz * T * 0.75,
+      m = 9;
+    for (let a of i.T[1 - t.tm]) {
+      if (a.act && a.act.cat === "down") continue;
+      for (let k = 1; k <= 10; k++) {
+        let q = k / 10,
+          s = q * T,
+          px = b.x + (x - b.x) * q,
+          pz = b.z + (z - b.z) * q;
+        if (ne(px - x, pz - z) < 0.55 && ne(a.x - x, a.z - z) > 0.9) break;
+        // 공을 보고 0.1초쯤 뒤에 움직이기 시작한다
+        let v = Math.max(0, s + 0.02),
+          d = ne(a.x + a.vx * s * 0.6 - px, a.z + a.vz * s * 0.6 - pz) - 0.56 - Math.min(9 * v * v, 5.5 * v);
+        d < m && (m = d);
+      }
+    }
+    return m;
+  }
   function ap(i, t, e) {
     let n = xs(i, e);
     return Math.min(ne(n.x - e.x, n.z - e.z), 3.2) * 0.6 + Math.min(NM(i, t, e.x, e.z), 1.8);
@@ -1834,7 +1867,7 @@
         let l = o.x - t.x,
           a = o.z - t.z,
           c = ne(l, a) || 1,
-          u = ap(i, t, o) + (r > 0.3 ? (5 * (e.mx * l + e.mz * a)) / r / c : 0);
+          u = ap(i, t, o) + 1.4 * tt(lane(i, t, o), -1, 0.6) + (r > 0.3 ? (5 * (e.mx * l + e.mz * a)) / r / c : 0);
         u > s && ((s = u), (n = o));
       }
     return n;
@@ -1949,7 +1982,8 @@
         };
         if (t.ps > 0 && i.T[t.tm].length > 1 && t.y <= 0) {
           t.ps = 0;
-          let g = HM(i, t, e);
+          let to = i.players[e.to],
+            g = to && to !== t && to.tm === t.tm ? to : HM(i, t, e);
           g && (x(), hi(t, { cat: "pass", n: "pass", to: g.i }));
         } else if (t.ob > 0 && !i.lite && t.y <= 0 && kn(t) < 7 && kn(t) > 1.6 && !i.needClear) ((t.ob = 0), x(), Sl(i, t, e, "oop"));
         else if (o && o.n === "ready") t.sb > 0 && ((t.sb = 0), (t.act = null), Sl(i, t, Rl, "jumper"));
@@ -2234,7 +2268,7 @@
       (i.phase = "dead"),
       (i.pt = 0),
       (i.deadT = t.kind === "dunk" ? 2.5 : 1.9),
-      (i.next = i.practice ? i.off : Lg(i, e)),
+      (i.next = i.practice ? i.off : i.keep ? stay(i, e) : Lg(i, e)),
       i.score[e.tm] >= i.win && ((i.winner = e.tm), (i.deadT = 2.8)),
       jt(i, "score", {
         p: t.by,
@@ -2247,6 +2281,12 @@
         poster: t.poster,
         d: t.d,
       }));
+  }
+  // 위너스 룰에서 다시 공을 잡을 사람: 넣은 사람이 사람이면 그대로, 아니면 같은 팀의 사람
+  function stay(i, t) {
+    if (!i.hum || i.hum.has(t.i)) return t.i;
+    let e = i.T[t.tm].find((n) => i.hum.has(n.i));
+    return (e || t).i;
   }
   var Lg = (i, t) => {
     let e = i.T[1 - t.tm];

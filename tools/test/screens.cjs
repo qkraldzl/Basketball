@@ -1,5 +1,6 @@
 module.exports=async(p,shot)=>{const n=process.env.NM||'u';const L=(process.env.PT||'menu,mode,locker').split(',');
  const tick=async(k=1)=>{for(let i=0;i<k;i++)await p.evaluate(()=>{__g.tickFrame(1/30);const g=__g.renderer().getContext();g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,new Uint8Array(4))})};
+ if(process.env.KIT)await p.evaluate(k=>__g.pickKit(0,+k),process.env.KIT);
  for(const s of L){
   if(s==='menu')await p.evaluate(()=>{__g.choose('menu')});
   if(s==='mode')await p.evaluate(()=>{__g.choose('go')});

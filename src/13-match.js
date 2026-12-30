@@ -10,6 +10,7 @@
     ],
     q1 = (i) => ({ i, t: 0, hold: 0, spot: -1, st: 0, plan: 0, jab: 0, react: 0, up: 0, cut: 0, side: i % 2 ? 1 : -1 });
   function Z1(i, t, e, n, s) {
+    if (e.pro) return mate(i, t, e, n, s);
     let r = Nn(),
       o = i.ball,
       l = i.rng,
@@ -53,7 +54,7 @@
       let f = op(i, t),
         y = xs(i, t),
         v = Ln(y.x - t.x, y.z - t.z),
-        b = i.T[t.tm].filter((A) => A !== t),
+        b = i.T[t.tm].filter((A) => A !== t && !(A.act && A.act.cat === "down") && lane(i, t, A) > 0.12), // 가로채일 길로는 주지 않는다
         _ = b.map((A) => [ap(i, t, A) + (n.has(A.i) ? 0.6 : 0) - Ln(A.x, A.z) * 0.06, A]).sort((A, k) => k[0] - A[0])[0];
       if (i.needClear) {
         let A = Math.atan2(t.x, Math.max(2, t.z));
@@ -63,10 +64,10 @@
         let k = A.x - t.x,
           U = A.z - t.z,
           C = Ln(k, U) || 1;
-        return ((r.mx = k / C), (r.mz = U / C), (r.pass = !0), (e.hold = 0), r);
+        return ((r.mx = k / C), (r.mz = U / C), (r.pass = !0), (r.to = A.i), (e.hold = 0), r);
       };
       if (t.act) return (t.act.cat === "move" && ((r.mx = e.mx || 0), (r.mz = e.mz || 0), (r.sprint = !0)), r);
-      if (i.call && i.t - i.call.t < 1.2 && i.players[i.call.p].tm === t.tm && i.call.p !== t.i) return w(i.players[i.call.p]);
+      if (i.call && i.t - i.call.t < 2.5 && b.includes(i.players[i.call.p])) return w(i.players[i.call.p]);
       let R = i.clock < 2.6,
         I = -t.x / d,
         T = -t.z / d,
@@ -127,7 +128,7 @@
           b = -9;
         (Su.forEach(([_, w], R) => {
           if (y.has(R)) return;
-          let I = Math.min(5, Ln(_ - f.x, w - f.z)) - Ln(_ - t.x, w - t.z) * 0.35 + l() * 1.6 - (R > 4 ? 1.2 : 0);
+          let I = Math.min(5, Ln(_ - f.x, w - f.z)) - Ln(_ - t.x, w - t.z) * 0.35 + l() * 1.6 - (R > 4 ? 1.2 : 0) + 1.1 * Math.min(1.6, NM(i, f, _, w));
           I > b && ((b = I), (v = R));
         }),
           (e.spot = v < 0 ? t.i % 3 : v),
@@ -149,28 +150,42 @@
       }
       let _ = Ln(b.x, b.z) || 1,
         w = b === v,
-        R = w ? (_ > 7.2 ? 1.5 : 1.05) : tt(1.4 + Ln(b.x - v.x, b.z - v.z) * 0.22, 1.4, 3),
+        z = e.easy,
+        R = w ? (z ? (_ > 7.2 ? 2.7 : 1.9) : _ > 7.2 ? 1.5 : 1.05) : tt(1.4 + Ln(b.x - v.x, b.z - v.z) * 0.22, 1.4, 3),
         I = Math.max(0.25, 1 - R / _),
-        T = b.x * I + b.vx * 0.16,
-        M = b.z * I + b.vz * 0.16;
+        T = b.x * I + b.vx * (z ? -0.14 : 0.16),
+        M = b.z * I + b.vz * (z ? -0.14 : 0.16);
       w || ((T += (v.x - T) * 0.14), (M += (v.z - M) * 0.1));
       let A = Ln(T - t.x, M - t.z);
-      (p(T, M, A > 1.3 || (w && Ln(b.vx, b.vz) > 5), 0.12), A < 1 && ((r.mx *= 0.92), (r.mz *= 0.92)));
+      (p(T, M, A > (z ? 2.4 : 1.3) || (w && !z && Ln(b.vx, b.vz) > 5), 0.12), A < 1 && ((r.mx *= 0.92), (r.mz *= 0.92)));
       let k = v.act,
         U = Ln(v.x - t.x, v.z - t.z);
       return (
         k && (k.cat === "shot" || k.cat === "dunk") && U < 1.9
           ? ((e.react += s),
-            e.react > 0.2 + 0.1 * e.lazy && !e.did && ((e.did = 1), l() < (w ? 0.42 : 0.22) && ((r.shoot = !0), (e.up = 0.05))))
+            e.react > 0.2 + 0.1 * e.lazy + (z ? 0.1 : 0) && !e.did && ((e.did = 1), l() < (z ? 0.12 : w ? 0.42 : 0.22) && ((r.shoot = !0), (e.up = 0.05))))
           : ((e.react = 0), (e.did = 0), (e.lazy = l())),
-        w && k && k.cat === "shot" && U < 1.9 && e.lazy < 0.45 && !t.act && (r.hands = !0),
-        w && A > 1.25 && A < 3 && t.lag > 0.05 && !(t.scd > 0) && !t.act && l() < s * 1.6 && (r.move = "slide"),
-        w && U < 1.5 && e.jab <= 0 && lp(i, t) > 0.16 && l() < s * 2.2 && ((e.jab = 1.4 + l()), (r.steal = !0)),
+        w && !z && k && k.cat === "shot" && U < 1.9 && e.lazy < 0.45 && !t.act && (r.hands = !0),
+        w && !z && A > 1.25 && A < 3 && t.lag > 0.05 && !(t.scd > 0) && !t.act && l() < s * 1.6 && (r.move = "slide"),
+        w && U < 1.5 && e.jab <= 0 && lp(i, t) > 0.16 && l() < s * (z ? 0.4 : 2.2) && ((e.jab = 1.4 + l()), (r.steal = !0)),
         r
       );
     }
   }
-  var Q1 = { 2: { win: 11, clock: 15 }, 6: { win: 21, clock: 12 } },
+  // 자리마다 능력을 정한다. 사람은 고른 선수의 능력, 사람이 한 명도 없는 상대 팀 컴퓨터는 조금 느슨하게
+  var EASY = { spd: 0.88, handle: 0.8, shot: 0.42, steal: 0.4 };
+  function seatStats(m, seats) {
+    let S = m.S,
+      on = S.T.map((q) => q.some((p) => seats[p.i]));
+    S.hum = new Set(S.players.filter((p) => seats[p.i]).map((p) => p.i));
+    for (let p of S.players) {
+      let s = seats[p.i],
+        easy = !s && m.n === 6 && !on[p.tm] && on[1 - p.tm];
+      Object.assign(p.st, wM, s ? (wo[s.kit] || {}).st : easy ? EASY : null);
+      m.M && ((m.M[p.i].easy = easy), (m.M[p.i].pro = !s && m.n === 6 && on[p.tm]));
+    }
+  }
+  var Q1 = { 2: { win: 11, clock: 15 }, 6: { win: 21, clock: 24, keep: !0 } },
     go = (i) => typeof i == "number" && Number.isFinite(i),
     kp = new Set([
       "score",

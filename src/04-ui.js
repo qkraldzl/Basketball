@@ -379,7 +379,7 @@
           a = 0.95,
           c = -0.95,
           cg = charge(n),
-          gw = greenHalf(Math.hypot(n.x0 ?? 0, n.z0 ?? 4.6)),
+          gw = greenHalf(Math.hypot(n.x0 ?? 0, n.z0 ?? 4.6), 1, n.th),
           u = (m) => j(a, c, tt((m * cg) / (s.max * 1.12))),
           h = n.up !== void 0 ? n.up : n.t,
           d = (m, x, g, f) => {
@@ -991,7 +991,8 @@
     } else {
       let c = t.solo ? 290 * n : 432 * n,
         u = 270 * n,
-        h = 82 * n;
+        h = 82 * n,
+        face = lineup(t.seats);
       ([0, 1].forEach((d) => {
         let p = o + (d ? 30 : -300) * n + 0;
         i.text(d ? "상대 팀" : "우리 팀", p + u / 2, c - 26 * n, 24, { al: "center", w: 900, c: d ? HOT : _e, skew: 1 });
@@ -1003,8 +1004,9 @@
             v = c + m * (h + 12 * n);
           (i.slab(p, v, u, h, y ? "rgba(38,70,108,.96)" : f ? "rgba(20,38,64,.94)" : "rgba(8,15,28,.80)", 1, 6),
             i.slab(p, v, 6 * n, h, d ? HOT : _e, 1, 6),
-            headshot(i.g, (d ? 3 : 0) + m, p + 12 * n, v + 4 * n, h - 8 * n, 6 * n, d ? "#171923" : "#d9dde2"),
-            i.text(y ? "나" : f ? "친구" : "컴퓨터", p + h + 22 * n, v + h / 2 - (f || n <= 0.5 ? 0 : 10 * n), 27, { w: 900, c: f ? "#fff" : "#b7c5d8", plain: 1 }),
+            headshot(i.g, face[g], p + 12 * n, v + 4 * n, h - 8 * n, 6 * n, d ? "#171923" : "#d9dde2"),
+            i.text(y ? "나" : f ? "친구" : "컴퓨터", p + h + 22 * n, v + h / 2 - ((f && !y) || n <= 0.5 ? 0 : 10 * n), 27, { w: 900, c: f ? "#fff" : "#b7c5d8", plain: 1 }),
+            y && n > 0.5 && i.text(PNAME[face[g]], p + h + 22 * n, v + h / 2 + 20 * n, 15, { w: 600, c: "#cfe0f5", plain: 1 }),
             f ||
               (n > 0.5 && i.text("누르면 이 자리로", p + h + 22 * n, v + h / 2 + 20 * n, 15, { w: 600, c: "#8fa3bd", plain: 1 }),
               jg(i, "s" + g, p, v, u, h)));
