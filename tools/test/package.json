@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "description": "네온 코트 시험 도구. 게임 빌드에는 필요 없다",
+  "dependencies": { "aedes": "^2.2.1", "peer": "^1.0.2", "ws": "^8.23.4" }
+}

@@ -1,0 +1,6 @@
+module.exports=async(p,shot)=>{await p.evaluate(()=>{__g.openRoom(6,'')});for(let q=0;q<20;q++){await p.waitForTimeout(500);await p.evaluate(()=>{if(__g.mode==='lobby'){__g.hold=false;__g.tapRoom('go')}});if(await p.evaluate(()=>__g.mode!=='lobby'))break}await p.evaluate(()=>{__g.hold=true});console.log('mode',await p.evaluate(()=>__g.mode+' '+__g.S.players.length));
+ const r=await p.evaluate(()=>{const o={n:0,pass:0,own:0,err:[],pl:__g.S.players.length,nan:0};let o_=null,last=null,lastOwn=null;__g.W.scene.visible=false;const t0=performance.now();
+  for(let i=0;i<5400&&performance.now()-t0<28000;i++){try{__g.tickFrame(1/60)}catch(e){o.err.push(e.message);if(o.err.length>3)break}
+   const S=__g.S,b=S.ball;if(b.state!==last){o['st_'+b.state+(b.to!==undefined&&b.to!==null?'_to':'')]=(o['st_'+b.state+(b.to!==undefined&&b.to!==null?'_to':'')]||0)+1;last=b.state}if(b.state==='held'&&b.owner!==lastOwn){o.own++;lastOwn=b.owner}if(!Number.isFinite(b.x))o.nan++;o.n++;
+   for(const q of S.players)if(q.act&&q.act.n==='pass'&&q.act!==o_){o_=q.act;o.pass++}if(i%90===45)__g.pend.pass=true}
+  o.score=JSON.stringify(__g.S.score);__g.W.scene.visible=true;__g.tickFrame(1/60);return o});console.log('3v3',JSON.stringify(r));await shot('v33')}
