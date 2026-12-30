@@ -196,7 +196,7 @@
       (e0 = (await new Yh().parseAsync(Mg.slice().buffer, "")).scene),
       loadPeople(),
       addSkin(e0),
-      await Promise.all([pic(SKINS[0]).ready, facePic().ok]),
+      await pic(SKINS[0]).ready,
       Z.begin(),
       Z.loading(0.75, "공에 바람 넣는 중"),
       await Xp(),

@@ -7,10 +7,10 @@
  float nearK=1.-smoothstep(.012,.05,fw_.x), midK=1.-smoothstep(.03,.12,fw_.x);
  float gx=abs(fract(P.x/.05715)-.5)*2., gz=abs(fract(along)-.5)*2.; float gap=max(smoothstep(.955,.99,gx),smoothstep(.994,.9985,gz))*nearK;
  float grain=mix(.5,n2(vec2(P.x*190.+pc*40.,P.y*7.+pc*90.))*.6+n2(vec2(P.x*520.,P.y*19.))*.4,nearK); float fig=n2(vec2(P.x*26.+pc*30.,P.y*2.2+pc*50.));
- vec3 wood=mix(vec3(.560,.335,.150),vec3(.700,.455,.225),mix(.5,pc,midK)); wood*=.93+.11*pt; wood*=.90+.12*grain+.10*(fig-.5)*midK; wood=mix(wood,wood*vec3(.62,.50,.38),gap*.55);
+ vec3 wood=mix(vec3(.520,.268,.094),vec3(.690,.405,.165),mix(.5,pc,midK)); wood*=.93+.11*pt; wood*=.90+.12*grain+.10*(fig-.5)*midK; wood=mix(wood,wood*vec3(.62,.50,.38),gap*.55);
  vec2 pe=abs(fract(pn_)-.5)*2.; wood*=1.-.16*max(smoothstep(1.-fw_.x*3.-.004,1.,pe.x),smoothstep(1.-fw_.y*2.-.003,1.,pe.y))*midK;
  vec4 pk=texture2D(tP,vec2((P.x+9.)/18.,1.-(P.y+3.)/32.)); paintK=pk.a; vec3 col=wood*(1.-pk.a)+pk.rgb*(.90+.16*grain); col*=.95+.08*n2(P*1.1);
- gr=grain; wet=mix(.50,.95,inC)*(1.-.35*gap); pud=inC*.42+.02; diffuseColor.rgb=mix(vec3(.018,.020,.028),col*.50,inC);`;
+ gr=grain; wet=mix(.50,1.,inC)*(1.-.35*gap); pud=inC*.62+.02; diffuseColor.rgb=mix(vec3(.018,.020,.028),col*.47,inC);`;
   function arenaPaint(low, r) {
     let g = low ? 80 : 120,
       [m, x] = ni(18 * g, 32 * g),
@@ -221,7 +221,22 @@
         y = (2048 - f.reduce((b, _) => b + _, 0)) / 5,
         v = y / 2;
       g.forEach((b, _) => {
-        x.fillStyle = ["#ffffff", "#ffc94a", "#ff4a5e", "#ffffff", "#5cc8ff"][_];
+        // 칸마다 배경색이 다른 광고판
+        let z = x.createLinearGradient(v - y / 2, 0, v + f[_] + y / 2, 0),
+          [c0, c1] = [
+            ["#0a1f58", "#1546b8"],
+            ["#120d02", "#4a3204"],
+            ["#5c0812", "#c11a2c"],
+            ["#0b0f1a", "#26324a"],
+            ["#043347", "#0a7fa6"],
+          ][_];
+        z.addColorStop(0, c0);
+        z.addColorStop(1, c1);
+        x.fillStyle = z;
+        x.fillRect(v - y / 2, 0, f[_] + y + 1, 128);
+        x.fillStyle = "rgba(255,255,255,.16)";
+        for (let q = 0; q < 3; q++) x.fillRect(v - y / 2 + 8 + q * 11, 0, 4, 128);
+        x.fillStyle = ["#ffffff", "#ffc94a", "#ffffff", "#ffffff", "#ffffff"][_];
         x.fillText(b, v, 68);
         v += f[_] + y;
       });
@@ -302,7 +317,7 @@
         mat = new Ae({ roughness: 0.88, envMapIntensity: 0.55 }),
         mesh = new ai(geo, mat, N),
         seed = new Float32Array(N * 4),
-        shirts = ["#a3182b", "#a3182b", "#c2283a", "#14306e", "#1d3f8c", "#e9e9e6", "#d8d6cf", "#1a1b1f", "#24262c", "#3d4048", "#6b6f78", "#7d5a3a", "#355c4a", "#8b2f55"],
+        shirts = ["#8e2230", "#a3182b", "#16264f", "#1d3560", "#3b5680", "#d9d6ce", "#c4c0b6", "#1a1b1f", "#1f2126", "#2b2d33", "#3d4048", "#6b6f78", "#8a8d92", "#7d6248", "#4a4a3c", "#5d6f7e", "#6e3b3f", "#b7a98f"],
         u = s.u;
       fans2.forEach(([x, y, z, b, row], k) => {
         R.position.set(x + (r() - 0.5) * 0.06, y, z + (r() - 0.5) * 0.06);
@@ -310,7 +325,7 @@
         R.scale.setScalar(0.95 + r() * 0.14);
         R.updateMatrix();
         mesh.setMatrixAt(k, R.matrix);
-        seed.set([r(), r(), r(), Math.max(0.3, 1 - row * 0.085)], k * 4);
+        seed.set([r(), r(), r(), Math.max(0.42, 1 - row * 0.07)], k * 4);
         mesh.setColorAt(k, T.set(shirts[(r() * shirts.length) | 0]).multiplyScalar(0.75 + r() * 0.5));
       });
       geo.setAttribute("aS", new oi(seed, 4));
@@ -320,7 +335,7 @@
           .replace(
             "#include <common>",
             `#include <common>
-attribute float aP,aA; attribute vec4 aS; uniform float uT,uEx; varying float vP2; varying vec4 vS4; mat3 arm;`,
+attribute float aP,aA; attribute vec4 aS; uniform float uT,uEx; varying float vP2; varying vec4 vS4; varying vec3 vL4; mat3 arm;`,
           )
           .replace(
             "#include <beginnormal_vertex>",
@@ -330,19 +345,22 @@ attribute float aP,aA; attribute vec4 aS; uniform float uT,uEx; varying float vP
           .replace(
             "#include <begin_vertex>",
             `#include <begin_vertex>
- vP2=aP; vS4=aS; { float on=smoothstep(aS.x*.9,aS.x*.9+.12,uEx), ph=uT*(7.+3.*aS.y)+aS.z*6.28; vec3 pv=vec3(aA*.2,.93,0.); if(aA!=0.) transformed=arm*(transformed-pv)+pv; float up=smoothstep(.3,.6,transformed.y); transformed.y+=up*(on*(.20+.10*max(0.,sin(ph)))+.008*sin(uT*1.6+aS.x*9.)); transformed.xz+=up*(transformed.y-.4)*.045*vec2(sin(uT*.7+aS.x*20.),cos(uT*.5+aS.y*20.)); }`,
+ vP2=aP; vS4=aS; vL4=position; { float on=smoothstep(aS.x*.9,aS.x*.9+.12,uEx), ph=uT*(7.+3.*aS.y)+aS.z*6.28; vec3 pv=vec3(aA*.2,.93,0.); if(aA!=0.) transformed=arm*(transformed-pv)+pv; float up=smoothstep(.3,.6,transformed.y); transformed.y+=up*(on*(.20+.10*max(0.,sin(ph)))+.008*sin(uT*1.6+aS.x*9.)); transformed.xz+=up*(transformed.y-.4)*.045*vec2(sin(uT*.7+aS.x*20.),cos(uT*.5+aS.y*20.)); }`,
           );
         A.fragmentShader = A.fragmentShader
           .replace(
             "#include <common>",
             `#include <common>
-varying float vP2; varying vec4 vS4;`,
+varying float vP2; varying vec4 vS4; varying vec3 vL4;`,
           )
           .replace(
             "#include <color_fragment>",
             `#include <color_fragment>
  { vec3 sk=mix(vec3(.60,.36,.25),vec3(.14,.072,.045),smoothstep(.25,.95,vS4.y)); vec3 hr=mix(vec3(.018,.013,.011),vec3(.16,.09,.045),step(.8,vS4.z)); vec3 pt=mix(vec3(.030,.040,.075),vec3(.045,.042,.040),step(.5,vS4.x));
- if(vP2>3.5) diffuseColor.rgb=vec3(.10); else if(vP2>2.5) diffuseColor.rgb=pt; else if(vP2>1.5) diffuseColor.rgb=hr; else if(vP2>.5) diffuseColor.rgb=sk; diffuseColor.rgb*=.62*vS4.w; }`,
+ if(vP2>3.5) diffuseColor.rgb=vec3(.10); else if(vP2>2.5) diffuseColor.rgb=pt; else if(vP2>1.5) diffuseColor.rgb=hr; else if(vP2>.5) diffuseColor.rgb=sk; else { float ln=smoothstep(.55,.60,vL4.y)*step(.5,fract(vS4.z*7.)); if(vS4.x>.62) diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.75),step(.42,fract(vL4.y*9.+vS4.y))*step(fract(vL4.y*9.+vS4.y),.60)*.55); diffuseColor.rgb*=1.-.35*step(abs(vL4.x),.012)*step(vS4.z,.4)*step(0.,vL4.z); }
+ // 얼굴: 눈, 눈썹, 입 자리의 그늘. 멀리서도 사람 얼굴로 읽힌다
+ if(vP2>.5&&vP2<1.5&&vL4.y>1.09&&vL4.z>.05){ vec2 f=vec2(abs(vL4.x),vL4.y); float ey=smoothstep(.017,.008,length((f-vec2(.034,1.205))*vec2(.75,1.5))); float br=smoothstep(.012,.004,abs(f.y-1.228))*step(.014,f.x)*step(f.x,.056); float mo=smoothstep(.010,.003,abs(f.y-1.135))*step(f.x,.027); float no=smoothstep(.012,.002,abs(f.x-.013))*smoothstep(.02,.0,abs(f.y-1.17)); float bd=step(.62,vS4.z)*smoothstep(1.150,1.125,f.y); diffuseColor.rgb*=(1.-.85*ey)*(1.-.6*br)*(1.-.5*mo)*(1.-.25*no)*(1.-.62*bd); }
+ diffuseColor.rgb*=mix(.55,1.,smoothstep(.40,.95,vL4.y))*vS4.w; }`,
           );
       };
       mesh.frustumCulled = !1;
@@ -390,45 +408,86 @@ varying float vP2; varying vec4 vS4;`,
       return v;
     };
     {
-      // 멀리 있는 관중은 그림으로
+      // 멀리 있는 관중: 줄마다 똑바로 세운 그림 띠. 한 장에 네 가지 줄이 들어 있다
       let [m, x] = ni(2048, 512),
-        rows = 11;
-      x.fillStyle = "#0a0d16";
-      x.fillRect(0, 0, 2048, 512);
-      for (let g = 0; g < rows; g++) {
-        let y = ((g + 0.35) / rows) * 512;
-        x.fillStyle = "#121b36";
-        x.fillRect(0, y + 14, 2048, 26);
-        for (let f = 6; f < 2048; f += 21) {
-          if (r() < 0.1) continue;
-          let b = f + (r() - 0.5) * 6,
-            _ = y + (r() - 0.5) * 3;
-          x.fillStyle = ["#8c1a2a", "#1d3a7c", "#b9b7b0", "#22252d", "#4a4f5a", "#6a4d36", "#2f5344"][(r() * 7) | 0];
+        skin = ["#8d5b43", "#5a3526", "#b98468", "#c99a7c", "#3f261b"],
+        top = ["#7c1b2a", "#1d3560", "#b9b7b0", "#22252d", "#4a4f5a", "#6a4d36", "#8a8d92", "#16181f", "#3b5680", "#c4c0b6", "#2f3a33"],
+        any = (q) => q[(r() * q.length) | 0];
+      for (let g = 0; g < 4; g++) {
+        let y = g * 128;
+        x.save();
+        x.beginPath();
+        x.rect(0, y, 2048, 128);
+        x.clip();
+        for (let f = 0; f < 34; f++) {
+          let b = (f + 0.5) * (2048 / 34);
+          x.fillStyle = "#101a36";
+          x.fillRect(b - 26, y + 58, 52, 70);
+          if (r() < 0.08) continue;
+          let u = b + (r() - 0.5) * 8,
+            w = y + 30 + r() * 10,
+            c = any(top),
+            k = any(skin),
+            up = r() < 0.12;
+          x.strokeStyle = c;
+          x.lineCap = "round";
+          x.lineWidth = 13;
+          for (let q of [-1, 1]) {
+            x.beginPath();
+            x.moveTo(u + q * 17, w + 34);
+            x.lineTo(u + q * (up ? 24 : 21), w + (up ? 6 : 66));
+            x.stroke();
+          }
+          x.fillStyle = k;
+          x.fillRect(u - 5, w + 8, 10, 16);
+          x.fillStyle = c;
           x.beginPath();
-          x.ellipse(b, _ + 28, 9, 14, 0, 0, 7);
+          x.moveTo(u - 8, w + 20);
+          x.quadraticCurveTo(u - 25, w + 24, u - 22, w + 100);
+          x.lineTo(u + 22, w + 100);
+          x.quadraticCurveTo(u + 25, w + 24, u + 8, w + 20);
           x.fill();
-          x.fillStyle = r() < 0.5 ? "#8d5b43" : r() < 0.5 ? "#5a3526" : "#b98468";
+          x.fillStyle = "rgba(0,0,0,.28)";
+          x.fillRect(u + 6, w + 26, 16, 70);
+          x.fillStyle = k;
           x.beginPath();
-          x.ellipse(b, _ + 9, 4.8, 6.2, 0, 0, 7);
+          x.ellipse(u, w, 10, 13.5, 0, 0, 7);
           x.fill();
-          x.fillStyle = "#120d0b";
+          x.fillStyle = "rgba(0,0,0,.45)";
+          x.fillRect(u - 7, w - 2, 5, 3);
+          x.fillRect(u + 2, w - 2, 5, 3);
+          x.fillRect(u - 4, w + 7, 8, 2);
+          x.fillStyle = r() < 0.12 ? any(top) : r() < 0.2 ? "#5a3b22" : "#120d0b";
           x.beginPath();
-          x.ellipse(b, _ + 6, 5.1, 4.6, 0, Ye, 0);
+          x.ellipse(u, w - 4, 11, 11, 0, Ye * 0.96, Ye * 2.04);
           x.fill();
         }
+        x.restore();
       }
       let tex = Zn(m, !0, !0),
-        crowd = (k) =>
+        strip = (k, row) =>
           new sn({
             side: Ge,
-            uniforms: { t: { value: tex }, uT: s.time, uEx: s.u.uEx, k: { value: k } },
-            vertexShader: "varying vec2 vU; varying float vD; void main(){vU=uv; vec4 p=modelViewMatrix*vec4(position,1.); vD=-p.z; gl_Position=projectionMatrix*p;}",
+            uniforms: { t: { value: tex }, uT: s.time, uEx: s.u.uEx, k: { value: k }, w: { value: row } },
+            vertexShader: "varying vec2 vU; void main(){vU=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
             // 가끔 휴대폰 플래시가 터진다
-            fragmentShader:
-              "varying vec2 vU; varying float vD; uniform sampler2D t; uniform float uT,uEx,k; float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z);} void main(){vec2 g=vec2(vU.x*96.,vU.y*11.); vec2 c=floor(g); float hop=uEx*.10*abs(sin(uT*7.+h(c)*6.3)); vec3 a=texture2D(t,vU-vec2(0.,hop/11.)).rgb; a*=k*mix(1.,.35,vU.y); vec2 q=fract(g)-.5; float fl=step(.9985-.004*uEx,h(c+floor(uT*9.)*vec2(.37,.71)))*exp(-dot(q*vec2(1.,1.6),q*vec2(1.,1.6))*40.); gl_FragColor=vec4(a+vec3(.9,.95,1.)*fl*1.5,1.);}",
-          });
-      ring(9.8, 17.1, 1.2, 1.1, 0.02, low ? 6.2 : 8, low ? 3.0 : 3.75, 30, crowd(0.16));
-      ring(9.8, 17.1, 1.2, 11.5, 6.4, 22, 13.2, 34, crowd(0.13));
+            fragmentShader: `varying vec2 vU; uniform sampler2D t; uniform float uT,uEx,k,w; float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z);}
+void main(){ float id=floor(vU.x*34.); float hop=abs(sin(uT*(3.6+h(vec2(id,w))*1.4)+h(vec2(w,id))*6.28))*uEx*.16+sin(uT*.9+id*2.1)*.006; float y=clamp(vU.y-hop,.004,.996);
+ vec4 c=textureGrad(t,vec2(vU.x,(mod(w,4.)+y)*.25),dFdx(vU)*vec2(1.,.25),dFdy(vU)*vec2(1.,.25)); if(c.a<.5) discard; vec3 o=c.rgb/max(c.a,.01)*k*(.45+.75*y);
+ vec2 g=vec2(vU.x*34.,vU.y*4.); float f=step(.9993,h(vec2(id+w*41.,floor(uT*7.))))*smoothstep(.22,.0,length(fract(g)-.5))*step(1.,g.y)*step(g.y,2.); gl_FragColor=vec4(o+vec3(5.,5.4,6.)*f,1.); }`,
+          }),
+        dark = new ve({ color: "#05070d", side: Ge }),
+        tier = (n0, o0, y0, o1, y1, k) => {
+          ring(9.8, 17.1, 1.2, o0 + 0.5, y0 - 0.25, o1 + 0.5, y1 - 0.25, 30, dark);
+          for (let g = 0; g < n0; g++) {
+            let q = g / (n0 - 1),
+              o2 = j(o0, o1, q),
+              y2 = j(y0, y1, q);
+            ring(9.8, 17.1, 1.2, o2, y2, o2 + 0.12, y2 + 1.18, 19, strip(k * (1 - q * 0.45), g));
+          }
+        };
+      tier(low ? 6 : 8, 1.5, 0.45, low ? 5.9 : 7.7, low ? 2.95 : 3.7, 0.36);
+      tier(low ? 9 : 12, 11.7, 6.5, 21.5, 13.2, 0.34);
     }
     {
       // 스위트룸 창문
@@ -442,7 +501,18 @@ varying float vP2; varying vec4 vS4;`,
         x.fillStyle = y;
         x.fillRect(g * 64 + 4, 10, 56, 46);
         x.fillStyle = "#0b0908";
-        for (let f = 0; f < 3; f++) r() < 0.7 && (x.beginPath(), x.ellipse(g * 64 + 14 + f * 17, 52, 6, 15 + r() * 6, 0, 0, 7), x.fill());
+        x.fillStyle = "rgba(255,226,180,.55)";
+        x.fillRect(g * 64 + 8, 12, 48, 3);
+        for (let f = 0; f < 5; f++) {
+          if (r() < 0.35) continue;
+          let u = g * 64 + 10 + f * 11 + r() * 4,
+            w = 34 + r() * 5;
+          x.fillStyle = ["#1a1210", "#2c1c18", "#14161e", "#3a2420"][(r() * 4) | 0];
+          x.fillRect(u - 3.4, w, 7, 30);
+          x.beginPath();
+          x.arc(u, w - 3, 2.6, 0, 7);
+          x.fill();
+        }
       }
       ring(9.8, 17.1, 1.2, 11.2, 5.1, 11.2, 6.4, 26, new ve({ map: Zn(m, !0, !0), color: new bt(0.5, 0.5, 0.5), side: Ge }));
       let b = led.clone();
@@ -520,7 +590,7 @@ varying float vP2; varying vec4 vS4;`,
       { step: !1 },
     );
     // 중계용 조명: 사방에서 고르게, 마루에서 따뜻한 반사광
-    n.add(new Mr("#dfe6f5", "#a08468", 0.85));
+    n.add(new Mr("#dfe6f5", "#a87f58", 0.95));
     nr(n, s, t, { c: "#fff6ea", i: 380, at: [-7, 12.8, 10.5], to: [0.2, 0.5, 3.4], ang: 0.7, sh: !0, d: 50 });
     nr(n, s, t, { c: "#f2f5ff", i: 330, at: [7, 12.8, -1.5], to: [-0.2, 0.5, 4.6], ang: 0.7, sh: !low, d: 50 });
     nr(n, s, t, { c: "#ffffff", i: 300, at: [6.5, 12.8, 14], to: [0, 0.5, 5.5], ang: 0.8, d: 50 });

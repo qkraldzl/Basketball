@@ -497,8 +497,7 @@ vec3 exprS(){ return e0.xyz*uE[0]+e1.xyz*uE[1]+e2.xyz*uE[2]+e3.xyz*uE[3]+e4.xyz*
       let w = (_ + ph) % 3.7,
         R = (_ * 1.13 + ph) % 9.1,
         b = Math.max(tt(1.15 - Math.abs(w - 0.09) / 0.08), tt(1.15 - Math.abs(R - 0.08) / 0.08));
-      ((cur[0] = Math.max(b, 0.27 + tt(look.value.y, 0, 0.3) * 0.7)), (E[0] = cur[0] * S_[0]));
-      if (window.__E) for (let k = 0; k < 5; k++) E[k] = (window.__E[k] || 0) * S_[k]; //TMP
+      ((cur[0] = Math.max(b, 0.32 + tt(look.value.y, 0, 0.3) * 0.7)), (E[0] = cur[0] * S_[0]));
       // 눈은 가만히 있지 않고 톡톡 옮겨 다닌다
       _ > sac[2] && ((sac[0] = (Math.random() - 0.5) * 0.09), (sac[1] = (Math.random() - 0.5) * 0.05), (sac[2] = _ + 0.4 + Math.random() * 1.6));
       look.value.set(j(look.value.x, tt(gzt.x + sac[0], -0.17, 0.17), 0.35), j(look.value.y, tt(gzt.y + sac[1], -0.16, 0.2), 0.35));

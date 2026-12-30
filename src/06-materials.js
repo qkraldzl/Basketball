@@ -1,217 +1,6 @@
-  // ---------------------------------------------------------------- 선수 얼굴 (RIMLINE v18의 머리 모델과 얼굴 그림)
-  var FACES = "@@asset:faces.webp@@",
-    FROW = [[261, 177, 349, 103], [768, 177, 341, 98], [1281, 161, 349, 109], [265, 692, 864, 99], [770, 690, 857, 98], [1283, 699, 869, 103]],
-    FTONE = ["#b87c5d", "#874f33", "#764332", "#a16b51", "#bf8360", "#70422e"],
-    HS = 0.84,
-    HY = 1.5425,
-    HZ = 0.01,
-    faceImg = null,
-    headC = new Map(),
-    facePic = () => (faceImg ||= (() => { let m = new Image(); m.src = "data:image/webp;base64," + FACES; m.ok = m.decode ? m.decode().catch(() => {}) : Promise.resolve(); return m; })()),
-    cv = (w, h, fn) => {
-      let c = document.createElement("canvas");
-      ((c.width = w), (c.height = h));
-      let d = c.getContext("2d", { willReadFrequently: !0 });
-      fn(d, w, h);
-      let t = new Bs(c);
-      return ((t.colorSpace = Qe), (t.anisotropy = 8), t);
-    };
-  function headGeo(p, uv, ix) {
-    let g = new pe(),
-      q = new Float32Array(p.length);
-    for (let i = 0; i < p.length; i += 3) ((q[i] = p[i] * HS), (q[i + 1] = HY + p[i + 1] * HS), (q[i + 2] = HZ + p[i + 2] * HS));
-    g.setAttribute("position", new se(q, 3));
-    uv && g.setAttribute("uv", new se(new Float32Array(uv), 2));
-    g.setIndex(ix);
-    g.computeVertexNormals();
-    return g;
-  }
-  // 이음매에서 법선이 끊기지 않게 첫 줄과 끝 줄을 맞춘다
-  function weld(g, n, rows) {
-    let N = g.attributes.normal;
-    for (let j = 0; j < rows; j++) {
-      let a = j * (n + 1),
-        b = a + n,
-        x = N.getX(a) + N.getX(b),
-        y = N.getY(a) + N.getY(b),
-        z = N.getZ(a) + N.getZ(b),
-        l = Math.hypot(x, y, z) || 1;
-      (N.setXYZ(a, x / l, y / l, z / l), N.setXYZ(b, x / l, y / l, z / l));
-    }
-    return g;
-  }
-  function ball3(x, y, z, a, b, c, seg = 20) {
-    let g = new yn(1, seg, seg >> 1),
-      p = g.attributes.position,
-      q = [];
-    for (let i = 0; i < p.count; i++) q.push(x + p.getX(i) * a, y + p.getY(i) * b, z + p.getZ(i) * c);
-    return headGeo(q, null, Array.from(g.index.array));
-  }
-  function headParts(i) {
-    if (headC.has(i)) return headC.get(i);
-    let sd = 7 + i * 31,
-      rand = () => ((sd = (Math.imul(sd, 1664525) + 1013904223) >>> 0) / 4294967296),
-      jaw = [0.96, 0.93, 1.085, 1, 0.94, 1.04][i],
-      brow = [1, 0.97, 1.09, 1, 0.98, 1.04][i],
-      outline = [
-        [-0.012, 0.035, 0.045, 0.047], [0, 0.055, 0.068, 0.036], [0.012, 0.067, 0.076, 0.03], [0.026, 0.076, 0.084, 0.024], [0.046, 0.085, 0.091, 0.018],
-        [0.064, 0.091, 0.096, 0.014], [0.081, 0.096, 0.102, 0.012], [0.092, 0.098, 0.105, 0.01], [0.105, 0.099, 0.107, 0.008], [0.117, 0.099, 0.109, 0.006],
-        [0.129, 0.099, 0.11, 0.005], [0.14, 0.1, 0.112, 0.004], [0.15, 0.1, 0.114, 0.003], [0.163, 0.101, 0.115, 0.002], [0.179, 0.101, 0.116, 0],
-        [0.202, 0.1, 0.112, -0.002], [0.228, 0.092, 0.104, -0.004], [0.25, 0.074, 0.084, -0.006], [0.262, 0.055, 0.064, -0.008], [0.271, 0.03, 0.036, -0.009], [0.274, 0, 0, -0.01],
-      ].map(([y, w, d, z]) => [y, w * (1 + (jaw - 1) * Math.max(0, 1 - Math.abs(y - 0.036) / 0.064)), d, z]),
-      n = 72,
-      pts = [], uv = [], idx = [],
-      pk = (x, y, w, h) => Math.exp((-x * x) / (w * w) - (y * y) / (h * h)),
-      // 줄 사이를 부드럽게 채워 코와 입술이 각지지 않게 한다
-      rows = [];
-    for (let k = 0; k < outline.length - 1; k++) for (let f of [0, 0.5]) rows.push(outline[k].map((v, q) => v + (outline[k + 1][q] - v) * f));
-    rows.push(outline[outline.length - 1]);
-    rows.forEach(([y, w, d, cz], j) => {
-      for (let k = 0; k <= n; k++) {
-        let th = (k / n - 0.5) * 2 * Math.PI,
-          cs = Math.cos(th),
-          x = w * Math.sin(th),
-          z = cz + cs * d;
-        if (cs > 0) {
-          let sq = Math.abs(x);
-          z += 0.028 * pk(x, y - 0.086, 0.018, 0.019) + 0.016 * pk(x, y - 0.113, 0.014, 0.042) + 0.007 * pk(sq - 0.015, y - 0.081, 0.01, 0.009) + 0.014 * pk(x, y - 0.043, 0.042, 0.024) - 0.006 * pk(sq - 0.038, y - 0.129, 0.025, 0.013) + 0.008 * brow * pk(sq - 0.041, y - 0.149, 0.032, 0.012) + 0.012 * pk(sq - 0.059, y - 0.101, 0.032, 0.023) + 0.012 * pk(x, y - 0.016, 0.04, 0.014);
-          z += 0.012 * (1 - cs) * Math.sin(Math.PI * cs);
-        }
-        pts.push(x, y, z);
-        let u = cs > 0 ? x / 0.102 : Math.sign(th) * 1.14;
-        uv.push(0.5 + u * 0.419, (y + 0.012) / 0.286);
-        let a = j * (n + 1) + k;
-        j && k < n && idx.push(a - n - 1, a - n, a, a - n, a + 1, a);
-      }
-    });
-    let out = { face: weld(headGeo(pts, uv, idx), n, rows.length) };
-    out.ears = [-1, 1].map((s) => ball3(s * 0.099, 0.105, 0.001, 0.016, 0.031, 0.018));
-    out.earin = [-1, 1].map((s) => ball3(s * 0.104, 0.108, 0.015, 0.008, 0.016, 0.004, 12));
-    // 머리카락: 이마와 관자놀이, 목덜미를 따라 도는 머리 선
-    let hp = [], ht = [], hi2 = [], hs = 84, hr = 22,
-      lift = [0.024, 0.032, 0.003, 0.012, 0.014, 0.038][i];
-    for (let j = 0; j <= hr; j++) {
-      let rg = Array.from({ length: hs }, () => rand());
-      for (let k = 0; k <= hs; k++) {
-        let a = (k / hs) * Math.PI * 2,
-          u = j / hr,
-          cs = Math.cos(a), sn = Math.sin(a),
-          front = Math.max(0, cs), back = Math.max(0, -cs),
-          temple = Math.exp(-((front - 0.59) ** 2) / 0.024),
-          fringe = 0.002 * Math.sin(6 * a + i) + 0.0014 * Math.cos(11 * a + 3 * i),
-          edge = 0.133 + 0.073 * front - 0.081 * back + 0.016 * temple - fringe;
-        i === 5 && (edge -= 0.015);
-        let t = u * Math.PI * 0.5,
-          curve = Math.sin(t),
-          scalp = edge + (0.274 - edge) * curve,
-          row = 1;
-        while (row < outline.length - 1 && outline[row][0] < scalp) row++;
-        let [y0, w0, d0, z0] = outline[row - 1],
-          [y1, w1, d1, z1] = outline[row],
-          p = (scalp - y0) / (y1 - y0),
-          // 머리띠 아래 옆머리는 짧게 민다
-          lf = i === 1 ? lift * V(0.196, 0.214, scalp) : lift,
-          rough = (0.0015 + lf * 0.31) * (0.53 * Math.sin(19 * a + t * 3) + rg[k % hs] - 0.5) * Math.sin(Math.PI * u),
-          mar = (j === 0 ? -0.001 : 0.0033 + lf * 0.53 * Math.min(1, curve * 2.6) + rough) * Math.cos(t),
-          y = scalp + (lf + 0.003) * curve + rough;
-        hp.push((w0 + (w1 - w0) * p + mar) * sn, y, (d0 + (d1 - d0) * p + mar) * cs + z0 + (z1 - z0) * p);
-        ht.push(k / hs, u);
-        let m = j * (hs + 1) + k;
-        j && k < hs && hi2.push(m - hs - 1, m - hs, m, m - hs, m + 1, m);
-      }
-    }
-    out.hair = weld(headGeo(hp, ht, hi2), hs, hr + 1);
-    if (i === 1) {
-      let bp2 = [], bi = [], bn = 64,
-        prof = [[0.158, 0.1], [0.16, 0.108], [0.168, 0.1125], [0.18, 0.1138], [0.192, 0.1125], [0.2, 0.108], [0.202, 0.1]];
-      prof.forEach(([y, r], j) => {
-        for (let k = 0; k <= bn; k++) {
-          let a = (k / bn) * Math.PI * 2;
-          bp2.push(Math.sin(a) * r, y, Math.cos(a) * r * 1.16 - 0.001);
-          let m = j * (bn + 1) + k;
-          j && k < bn && bi.push(m - bn - 1, m - bn, m, m - bn, m + 1, m);
-        }
-      });
-      out.band = weld(headGeo(bp2, null, bi), bn, prof.length);
-    }
-    headC.set(i, out);
-    return out;
-  }
-  function faceMap(i) {
-    let [cx, eye, chin, rad] = FROW[i],
-      tone = FTONE[i];
-    return cv(768, 1024, (d, w, h) => {
-      let hy = chin - eye,
-        hi = eye - (hy * (0.274 - 0.128)) / 0.128,
-        lo = chin + (hy * 0.012) / 0.128,
-        r = rad / 0.838;
-      d.imageSmoothingQuality = "high";
-      d.drawImage(facePic(), cx - r, hi, 2 * r, lo - hi, 0, 0, w, h);
-      let g = d.createLinearGradient(0, 0, w, 0);
-      for (let [f, o] of [[0, "ff"], [0.1, "ff"], [0.195, "00"], [0.805, "00"], [0.9, "ff"], [1, "ff"]]) g.addColorStop(f, tone + o);
-      ((d.fillStyle = g), d.fillRect(0, 0, w, h));
-      let t = d.createLinearGradient(0, h * 0.285, 0, h * 0.395);
-      (t.addColorStop(0, tone), t.addColorStop(1, tone + "00"), (d.fillStyle = t), d.fillRect(0, 0, w, 0.396 * h));
-      let b = d.createLinearGradient(0, h * 0.92, 0, h);
-      (b.addColorStop(0, tone + "00"), b.addColorStop(1, tone), (d.fillStyle = b), d.fillRect(0, h * 0.92, w, h * 0.08));
-      if (i === 2) {
-        let im = d.getImageData(0, 0, w, h),
-          a = im.data,
-          c1 = (v) => Math.max(0, Math.min(1, v));
-        for (let y = 0; y < h; y++)
-          for (let x = 0; x < w; x++) {
-            let s = Math.abs(x / w - 0.5) * 2,
-              ns = ((x * 197 + y * 181 + x * y * 31) % 121) / 121,
-              ln2 = 0.84 - 0.28 * s ** 2 - 0.15 * s ** 6,
-              mx = c1((y / h - ln2 + 0.03 * ns) / 0.08) * c1((s - 0.31) / 0.36) * c1((1 - s) * 8) * 0.94,
-              k = (y * w + x) * 4;
-            for (let c = 0; c < 3; c++) a[k + c] += (11 + (2 - c) * 2 + ns * 18 - a[k + c]) * mx;
-          }
-        d.putImageData(im, 0, 0);
-      }
-    });
-  }
-  function hairMap(i) {
-    let sd = 99 + i,
-      rand = () => ((sd = (Math.imul(sd, 1664525) + 1013904223) >>> 0) / 4294967296);
-    return cv(768, 384, (d, w, h) => {
-      let g = d.createLinearGradient(0, 0, 0, h);
-      if (i === 1) for (let [f, c] of [[0, "#d89955"], [0.5, "#c48b4d"], [0.66, "#6b4a2a"], [0.76, "#1d1511"], [1, "#130e0c"]]) g.addColorStop(f, c);
-      else (g.addColorStop(0, i === 4 ? "#593831" : "#32262a"), g.addColorStop(0.76, "#281f21"), g.addColorStop(1, "#130e0c"));
-      ((d.fillStyle = g), d.fillRect(0, 0, w, h));
-      for (let k = 0; k < 12000; k++) {
-        let x = rand() * w, y = rand() * h, lo = i === 1 && y > h * 0.72;
-        d.strokeStyle = rand() < 0.26 && !lo ? "#fff2cc22" : "#0a050666";
-        d.lineWidth = 1.3 + rand() * 2;
-        (d.beginPath(), d.arc(x, y, 1.8 + rand() * 3.4, 0, Math.PI * 1.62), d.stroke());
-      }
-    });
-  }
-  var headM = new Map();
-  function rimHead(rig, i) {
-    let p = headParts(i),
-      m = headM.get(i);
-    if (!m) {
-      let fm = faceMap(i),
-        hm = hairMap(i),
-        tone = new bt(FTONE[i]);
-      m = {
-        face: new Ae({ color: "#fff", map: fm, emissive: "#fff", emissiveMap: fm, emissiveIntensity: 0.07, roughness: 0.62, envMapIntensity: 0.7 }),
-        ear: new Ae({ color: tone, roughness: 0.62, envMapIntensity: 0.7 }),
-        earin: new Ae({ color: tone.clone().multiplyScalar(0.62), roughness: 0.7 }),
-        hair: new Ae({ color: "#fff", map: hm, bumpMap: hm, bumpScale: 1.4, roughness: 0.8, envMapIntensity: 0.4 }),
-        band: new Ae({ color: "#e9e7e2", roughness: 0.9, envMapIntensity: 0.5 }),
-      };
-      headM.set(i, m);
-    }
-    let out = [];
-    for (let k of ["face", "ears", "earin", "hair", "band"])
-      for (let g of [p[k] || []].flat()) {
-        let q = onHead(rig, g, m[k === "ears" ? "ear" : k]);
-        ((q.castShadow = k === "face" || k === "hair" || k === "band"), (q.receiveShadow = !0), out.push(q));
-      }
-    return out;
-  }
+  // ---------------------------------------------------------------- 피부, 유니폼, 신발, 공
+  // 선수 6명의 살색 (눈꺼풀을 칠할 때 쓴다)
+  var FTONE = ["#b87c5d", "#874f33", "#764332", "#a16b51", "#bf8360", "#70422e"];
   var aw = `
 float h31(vec3 p){p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z);}
 float vn(vec3 p){vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(h31(i),h31(i+vec3(1,0,0)),f.x),mix(h31(i+vec3(0,1,0)),h31(i+vec3(1,1,0)),f.x),f.y),mix(mix(h31(i+vec3(0,0,1)),h31(i+vec3(1,0,1)),f.x),mix(h31(i+vec3(0,1,1)),h31(i+vec3(1,1,1)),f.x),f.y),f.z);}
@@ -361,19 +150,19 @@ float at_oil(vec3 p){ float a=smoothstep(.030,.004,length((p-vec3(0.,1.622,.115)
         });
     // 옷은 천 시뮬레이션으로 몸에 걸친 모양이다. 무늬와 재단은 _rest(펼친 옷본의 좌표)로 그린다
     return (
-      (s.jersey = po(cloth(), {
+      (s.jersey = po(Object.assign(cloth(), { alphaToCoverage: !0 }), {
         uni: { ...e, uA: { value: t(i.base) }, uB: { value: t(i.trim) }, uTex: { value: n } },
         vp: "\nattribute vec3 _rest;",
         pars: "\nuniform vec3 uA,uB; uniform sampler2D uTex;",
         sway: " vR=_rest;" + sway("smoothstep(1.00,1.10,position.y)*(1.-smoothstep(1.16,1.36,position.y))", ".22"),
-        col: `float ax=abs(vR.x); float hole=length((vec2(ax,min(vR.y,1.455))-vec2(.264,1.408))/vec2(.099,.128)); float nk=length((vR-vec3(0.,1.545,.028))/vec3(.100,.125,.13)); float cut=min(hole,nk); if(cut<1.||vR.y<.985) discard; ${o}
- float trim=1.-smoothstep(1.105,1.118,cut); float rib=1.-smoothstep(.0,.012,abs(cut-1.055)); float seam=1.-smoothstep(.0,.010,abs(cut-1.135));
+        col: `float ax=abs(vR.x); float hole=length((vec2(ax,min(vR.y,1.455))-vec2(.264,1.408))/vec2(.099,.128)); float nk=length((vR-vec3(0.,1.545,.028))/vec3(.100,.125,.13)); float cut=min(hole,nk); float cw=max(fwidth(cut),1e-4), ca=clamp((cut-1.)/cw+.5,0.,1.); if(ca<.04||vR.y<.985) discard; diffuseColor.a=ca; float dk=1.-smoothstep(.002,.008,length(fwidth(vR))); ${o}
+ float tw_=max(.007,cw*.8); float trim=1.-smoothstep(1.112-tw_,1.112+tw_,cut); float rib=(1.-smoothstep(.0,.012,abs(cut-1.055)))*(1.-smoothstep(.006,.022,cw)); float seam=(1.-smoothstep(.0,.010,abs(cut-1.135)))*(1.-smoothstep(.008,.03,cw));
  float pw=mix(.074,.022,smoothstep(1.03,1.34,vR.y)); float pd=abs(vR.z+.006); float pan=(1.-smoothstep(pw,pw+.003,pd))*step(.10,ax)*step(vR.y,1.30); float pip=(1.-smoothstep(.0025,.004,abs(pd-pw-.011)))*step(.10,ax)*step(vR.y,1.30);
  vec3 c=mix(uA,uB,max(trim,max(pan,pip))); c=mix(c,uA,rib*.8); c*=1.-.28*seam;
  vec2 tu=vec2((vR.x+.42)/.84,vR.y/1.85); if(vRN.z<0.) tu.x=.5+(1.-tu.x)*.5; else tu.x*=.5; vec4 k=texture2D(uTex,vec2(tu.x,1.-tu.y)); k.a*=(1.-trim)*(1.-max(pan,pip)); c=mix(c,k.rgb,k.a);
  // 구멍 뚫린 경기복 원단: 가까이서만 보이는 작은 구멍
  vec2 ms=vR.xy*vec2(430.,430.); ms.x+=.5*mod(floor(ms.y),2.); vec2 mq=fract(ms)-.5; float mf=1.-smoothstep(.25,.9,max(fwidth(vR.x),fwidth(vR.y))*430.); float eye=smoothstep(.30,.18,length(mq))*mf*(1.-trim)*(1.-k.a*.9)*step(.35,abs(vRN.z)); diffuseColor.rgb=c*(.92+.08*weave)*(.90+.16*fd)*(1.-.42*eye); float fw=.35+.65*smoothstep(1.30,1.06,vR.y); diffuseColor.rgb*=1.+(fold-.35)*.16*fw;`,
-        nor: "normal=bumpN(normal,fd*.0018+fold*.0052*fw+weave*.00010-eye*.0004+k.a*.0006+trim*.0008);",
+        nor: "normal=bumpN(normal,fd*.0018+fold*.0052*fw*dk+weave*.00010-eye*.0004+k.a*.0006+trim*.0008);",
         rough: "roughnessFactor=mix(roughnessFactor,.46,k.a);",
       })),
       (s.shorts = po(cloth(), {
@@ -383,9 +172,9 @@ float at_oil(vec3 p){ float a=smoothstep(.030,.004,length((p-vec3(0.,1.622,.115)
         sway:
           " vR=_rest; transformed+=normal*(.0075*smoothstep(.955,.985,_rest.y));" +
           sway("smoothstep(.86,.585,_rest.y)*smoothstep(.03,.12,length(position.xz-vec2(sign(position.x)*.11,0.)))", ".95"),
-        col: `${o} float ax=abs(vR.x); float hem=1.-smoothstep(.606,.608,vR.y); float wb=smoothstep(.988,.990,vR.y); float sd=(1.-smoothstep(.030,.033,abs(vR.z+.004)-.16*max(0.,.80-vR.y)))*step(.13,ax)*(1.-wb); float hem2=smoothstep(.617,.619,vR.y)*(1.-smoothstep(.642,.644,vR.y)); vec3 c=mix(uA,uB,max(max(hem,hem2),max(sd,wb))); float pang=atan(vR.x-sign(vR.x)*.10,vR.z); float ple=sin(pang*13.+vR.y*2.)*.5+.5; c*=mix(1.,.86+.20*ple,(1.-wb)*smoothstep(.99,.90,vR.y)); float el=sin(atan(vR.x,vR.z)*150.)*wb*(1.-smoothstep(.4,1.5,length(fwidth(vR))*700.));
+        col: `${o} float ax=abs(vR.x); float hw_=max(.0012,fwidth(vR.y)*.8); float hem=1.-smoothstep(.607-hw_,.607+hw_,vR.y); float wb=smoothstep(.988,.990,vR.y); float sd=(1.-smoothstep(.030,.033,abs(vR.z+.004)-.16*max(0.,.80-vR.y)))*step(.13,ax)*(1.-wb); float hem2=smoothstep(.618-hw_,.618+hw_,vR.y)*(1.-smoothstep(.643-hw_,.643+hw_,vR.y)); vec3 c=mix(uA,uB,max(max(hem,hem2),max(sd,wb))); float pang=atan(vR.x-sign(vR.x)*.10,vR.z); float ple=sin(pang*13.+vR.y*2.)*.5+.5; c*=mix(1.,.86+.20*ple,(1.-wb)*smoothstep(.99,.90,vR.y)); float el=sin(atan(vR.x,vR.z)*150.)*wb*(1.-smoothstep(.4,1.5,length(fwidth(vR))*700.));
  float cord=0.; diffuseColor.rgb=c*(.92+.08*weave)*(.88+.20*fd)*(1.+.14*el)*(1.+(fold-.35)*.14*(1.-wb));`,
-        nor: "normal=bumpN(normal,fd*.0024+fold*.0046*(1.-wb)+weave*.00010+el*.0005+ple*.0016*(1.-wb)+hem*.0006);",
+        nor: "normal=bumpN(normal,fd*.0024+fold*.0046*(1.-wb)*(1.-smoothstep(.002,.008,length(fwidth(vR))))+weave*.00010+el*.0005+ple*.0016*(1.-wb)+hem*.0006);",
       })),
       (s.socks = po(new Ae({ color: "#cfd1d6", roughness: 0.92, envMapIntensity: 0.4 }), {
         uni: { ...e, uB: { value: t(i.trim) } },

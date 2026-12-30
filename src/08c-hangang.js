@@ -146,7 +146,7 @@ void main(){ vec3 d=normalize(vD); float hz=max(1e-4,length(d.xz)), te=d.y/hz, a
  // 등 뒤 하늘: 해가 닿지 않는 쪽의 보랏빛 저녁과 아파트 불빛
  float bk=smoothstep(1.05,1.9,a); if(bk>0.){ vec3 b=mix(vec3(.44,.25,.24),vec3(.17,.17,.27),smoothstep(0.,.42,te)); b=mix(b,vec3(.075,.112,.205),smoothstep(.35,1.5,te)); b=mix(b,vec3(.50,.28,.27),cl*.45*smoothstep(1.2,.12,te));
   float q=az*21., id=floor(q), f=fract(q), hb=.035+.10*h2(vec2(id,3.))*step(.22,h2(vec2(id,8.))); float tw=smoothstep(.05,.07,f)*smoothstep(.95,.93,f)*smoothstep(hb+.0015,hb,te); vec3 bc=mix(vec3(.105,.085,.110),vec3(.17,.115,.12),h2(vec2(id,5.)));
-  vec2 g=vec2(f*7.,te*230.), w=floor(g), k=abs(fract(g)-.5); float lit=step(.70,h2(w+id*17.))*smoothstep(.34,.26,k.x)*smoothstep(.36,.26,k.y); bc+=vec3(1.5,.92,.45)*lit*(.4+h2(w+id*3.)); b=mix(b,bc,tw*step(0.,te)); c=mix(c,b,bk); }
+  vec2 g=vec2(f*13.,te*400.), w=floor(g), k=abs(fract(g)-.5); float lit=step(.80,h2(w+id*17.))*smoothstep(.34,.26,k.x)*smoothstep(.36,.26,k.y); bc*=.82+.3*step(k.x,.32)*step(k.y,.30); bc=mix(bc,vec3(.40,.25,.26),.34+.3*smoothstep(.10,.0,te)); bc+=vec3(1.0,.62,.30)*lit*(.25+.8*h2(w+id*3.)); b=mix(b,bc,tw*step(0.,te)); c=mix(c,b,bk); }
  if(te<0.) c=mix(c,vec3(.085,.080,.080),max(bk,smoothstep(-.5,-1.2,te)));
  // 색 보정의 밝은 쪽 눌림을 미리 되돌려 원본 그림과 같은 밝기로 나오게 한다. 해와 물비늘은 더 밝아져 번진다
  vec3 h=max(c-.72,0.); c=min(c,.72)-.28*log(1.-min(h/.28,.985)); gl_FragColor=vec4(c,1.); }`,
@@ -167,7 +167,7 @@ void main(){ vec3 d=normalize(vD); float hz=max(1e-4,length(d.xz)), te=d.y/hz, a
     s.floor = new DryFloor(t);
     n.add(s.floor.mesh);
     // 햇빛은 왼쪽 뒤에서 낮게. 하늘빛은 위에서, 반사광은 앞에서
-    let sun = new gl("#ffce98", 3.1);
+    let sun = new gl("#ffc488", 3.7);
     sun.position.set(-8, 7, -6);
     sun.target.position.set(0, 0, 4);
     sun.castShadow = !0;
@@ -178,7 +178,7 @@ void main(){ vec3 d=normalize(vD); float hz=max(1e-4,length(d.xz)), te=d.y/hz, a
     sun.shadow.normalBias = 0.014;
     n.add(sun, sun.target);
     n.add(new Mr("#fff3fa", "#c1b1ae", 1.05));
-    let fill = new gl("#ffe6d2", 0.58);
+    let fill = new gl("#ffd9bd", 1.25);
     fill.position.set(5, 6, 9);
     n.add(fill);
     // 골대. 기둥은 공과 선수가 부딪히는 자리(lt.poleZ)에 맞춘다
@@ -286,7 +286,17 @@ void main(){ vec3 d=normalize(vD); float hz=max(1e-4,length(d.xz)), te=d.y/hz, a
           v = r();
         P.push([k ? (k === 1 ? -1 : 1) * (13 + r() * 9) : j(-19, 19, v), k ? j(7, 30, v) : 25 + r() * 8, 0.8 + r() * 0.7, r() * 6]);
       }
-      let a = new ai(leaf, Zi("#39452a", { roughness: 1, envMapIntensity: 0.5 }), P.length),
+      let lm = Zi("#39452a", { roughness: 1, envMapIntensity: 0.5, side: Ge });
+      // 잎: 가장자리를 잎 모양으로 뜯어내고 속은 어둡게, 해 받는 쪽은 노랗게
+      lm.onBeforeCompile = (u) => {
+        u.vertexShader = u.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vL;").replace("#include <begin_vertex>", "#include <begin_vertex>\n vL=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;");
+        u.fragmentShader = u.fragmentShader
+          .replace("#include <common>", `#include <common>\nvarying vec3 vL; ${pa} float lf(vec3 p){ return n2(p.xy*6.+n2(p.yz*5.)*2.)*.34+n2(p.zy*6.5+n2(p.xz*5.)*2.+7.)*.33+n2(p.xz*6.+n2(p.xy*5.)*2.+3.)*.33; }`)
+          .replace("#include <map_fragment>", "float lq=lf(vL), lw=lf(vL*2.7+3.); { float e=abs(dot(normalize(vNormal),normalize(vViewPosition))); if(lq*.45+lw*.55<.74-e*.62) discard; diffuseColor.rgb*=.10+2.6*lq*lw*(.5+.5*smoothstep(2.4,5.6,vL.y)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.30,.20,.05),smoothstep(.55,.80,lw)*.22); }")
+          .replace("#include <normal_fragment_maps>", "normal=normalize(normal+(vec3(lq,lw,n2(vL.xz*11.))-.5)*1.5);");
+      };
+      lm.customProgramCacheKey = () => "leaf-river";
+      let a = new ai(leaf, lm, P.length),
         b = new ai(Es(0.09, 0.17, 3.8, 7).translate(0, 1.9, 0), Zi("#2a211c", { roughness: 1 }), P.length);
       P.forEach(([x, z, w, y], k) => {
         R.position.set(x, 0, z);
