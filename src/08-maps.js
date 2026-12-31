@@ -263,15 +263,18 @@ varying vec2 vQ;`,
           side: Mn,
           depthWrite: !1,
           fog: !1,
-          uniforms: { uT: s.time, uM: { value: l } },
+          uniforms: { uT: s.time, uM: { value: l }, tE: { value: photo("dusk") } },
           vertexShader:
             "varying vec3 v; void main(){v=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-          fragmentShader: `varying vec3 v; uniform float uT; uniform vec3 uM; ${pa}
+          fragmentShader: `varying vec3 v; uniform float uT; uniform vec3 uM; uniform sampler2D tE; ${pa}
  float star(vec2 p,float s){vec2 i=floor(p),f=fract(p)-.5; float r=h2(i); vec2 o=(vec2(h2(i+3.1),h2(i+7.7))-.5)*.7; float d=length(f-o),w=fwidth(p.x)+.0001; return step(s,r)*smoothstep(max(.055,w*1.1),0.,d)*(.55+.45*sin(uT*(1.+r*3.)+r*40.))*(.3+1.7*h2(i+1.3));}
  void main(){vec3 d=normalize(v); float h=clamp(d.y,0.,1.); vec3 k=mix(vec3(.018,.032,.060),vec3(.0025,.0045,.014),pow(h,.42)); vec2 p=vec2(atan(d.x,d.z)*9.,d.y*13.); float band=exp(-pow((d.y*.8+d.x*.55-.42)*3.4,2.)); k+=vec3(.012,.013,.026)*band*(.4+fb(p*.7+9.)*1.2);
  float s=star(p*3.1,.86)+star(p*6.3+20.,.90)*.6*(.5+band)+star(p*1.3+4.,.93)*1.6; k+=vec3(.85,.93,1.15)*s*smoothstep(.03,.22,d.y)*.95;
  float m=dot(d,uM); float disc=smoothstep(.99935,.99950,m); vec3 u=normalize(cross(uM,vec3(0.,1.,0.))),w=cross(u,uM); vec2 q=vec2(dot(d,u),dot(d,w))*76.; k=mix(k,vec3(1.25,1.22,1.08)*(.72+.42*fb(q*1.4+3.)),disc); k+=vec3(.20,.27,.40)*pow(max(m,0.),900.)*.55+vec3(.05,.075,.13)*pow(max(m,0.),40.)*.55;
- float c=smoothstep(.50,.78,fb(d.xz/(d.y+.22)*1.1+vec2(uT*.004,2.))); k=mix(k,vec3(.022,.032,.055)+vec3(.09,.11,.16)*pow(max(m,0.),14.),c*.62*(1.-h*.5)*(1.-disc*.6)); gl_FragColor=vec4(k,1.);}`,
+ float c=smoothstep(.50,.78,fb(d.xz/(d.y+.22)*1.1+vec2(uT*.004,2.))); k=mix(k,vec3(.022,.032,.055)+vec3(.09,.11,.16)*pow(max(m,0.),14.),c*.62*(1.-h*.5)*(1.-disc*.6)); { // 실제 밤 들판에서 찍은 하늘 사진: 지평선 너머 도시 불빛과 은하수
+ float te=max(d.y,0.)/max(1e-4,length(d.xz)); vec2 eu=vec2(fract(atan(d.x,-d.z)/6.2831853+.62),clamp(atan(te)/1.5707963,.01,.99)); vec3 ev=textureGrad(tE,eu,vec2(dFdx(d.x)*.17,0.),vec2(0.,dFdy(d.y)*.8)).rgb;
+ ev=mix(vec3(dot(ev,vec3(.3,.6,.1)))*vec3(.75,.85,1.35),ev,.62); k+=ev*(.85+.6*smoothstep(.25,.7,d.y)); }
+ gl_FragColor=vec4(k,1.);}`,
         }),
       ),
     ),
@@ -299,7 +302,7 @@ varying vec2 vQ;`,
             Zn(h, !1)
           );
         },
-        code: `vec2 P=vW.xz; float big=fb(P*.36+13.7),mid=fb(P*2.2+11.),fine=n2(P*95.)*.55+n2(P*230.)*.45; gr=fine; float inC=step(abs(P.x),8.34)*step(-2.29,P.y)*step(P.y,12.09); pud=smoothstep(.56,.70,big+(mid-.5)*.10)*.55*inC; wet=clamp(.50+.4*(fb(P*.9+31.)-.45)+pud,0.,1.)*mix(.25,1.,inC); paintK=0.;
+        code: `vec2 P=vW.xz; float big=fb(P*.36+13.7),mid=fb(P*2.2+11.),fine=n2(P*95.)*.55+n2(P*230.)*.45; vec2 gt=gritAt(P); fine=clamp(mix(fine,.5+(gt.x-.5)*2.1,.68),0.,1.); mid=clamp(mid+(gt.y-.5)*1.1,0.,1.); gr=fine; float inC=step(abs(P.x),8.34)*step(-2.29,P.y)*step(P.y,12.09); pud=smoothstep(.56,.70,big+(mid-.5)*.10)*.55*inC; wet=clamp(.50+.4*(fb(P*.9+31.)-.45)+pud,0.,1.)*mix(.25,1.,inC); paintK=0.;
  vec3 col=mix(vec3(.020,.026,.036),vec3(.050,.058,.074),fine)*(.75+.5*mid); vec3 p=texture2D(tP,vec2((P.x+9.)/18.,1.-(P.y+3.)/16.)).rgb*inC; col=mix(col,vec3(.030,.080,.105)*(.7+.6*mid),p.r*.75); col=mix(col,vec3(.55,.72,.80)*(.8+.3*fine),p.g*.9);
  if(inC<.5) col=mix(vec3(.010,.020,.014),vec3(.022,.040,.024),fb(P*3.))*(.6+.8*fine); diffuseColor.rgb=col*mix(1.,.6,wet); float gl=p.g;`,
       })),
@@ -349,46 +352,8 @@ varying vec2 vQ;`,
         y.setAttribute("color", new se(f, 3)),
         n.add(new Ci(y, new _r({ size: 0.5, vertexColors: !0, fog: !1, transparent: !0, opacity: 0.8 }))));
     }
-    {
-      let h = [];
-      for (let f = 0; f < 6; f++) {
-        let y = new cl(1, 1),
-          v = y.attributes.position;
-        for (let _ = 0; _ < v.count; _++) {
-          let w = 0.82 + 0.36 * Math.abs(Math.sin(v.getX(_) * 9 + v.getY(_) * 7 + v.getZ(_) * 5 + f));
-          v.setXYZ(_, v.getX(_) * w, v.getY(_) * w, v.getZ(_) * w);
-        }
-        let b = 0.75 + r() * 0.6;
-        (y.scale(b, b * 0.85, b), y.translate((r() - 0.5) * 1.7, 3.6 + r() * 2.2, (r() - 0.5) * 1.7), y.deleteAttribute("uv"), h.push(y));
-      }
-      let d = Er(h);
-      d.computeVertexNormals();
-      let p = [];
-      for (let f = 0; f < 46; f++) {
-        let y = f % 4,
-          v = r(),
-          b =
-            y === 0
-              ? [j(-22, 22, v), -7 - r() * 9]
-              : y === 1
-                ? [j(-22, 22, v), 18 + r() * 9]
-                : [(y === 2 ? -1 : 1) * (12.5 + r() * 10), j(-6, 20, v)];
-        p.push([...b, y === 0 ? 0.42 + r() * 0.42 + Math.abs(b[0]) * 0.02 : 0.8 + r() * 0.9, r() * 6]);
-      }
-      let m = new ai(d, Zi("#0b1a16", { roughness: 1, envMapIntensity: 0.35 }), p.length),
-        x = new ai(Es(0.09, 0.17, 4.2, 7).translate(0, 2.1, 0), Zi("#0a0b0d", { roughness: 1 }), p.length),
-        g = new Re();
-      (p.forEach(([f, y, v, b], _) => {
-        (g.position.set(f, 0, y),
-          g.scale.set(v, v * (0.9 + r() * 0.35), v),
-          (g.rotation.y = b),
-          g.updateMatrix(),
-          m.setMatrixAt(_, g.matrix),
-          x.setMatrixAt(_, g.matrix));
-      }),
-        (m.frustumCulled = x.frustumCulled = !1),
-        n.add(m, x));
-    }
+    // 코트를 둘러싼 숲: 실제 숲 사진을 달빛 색으로 물들인다
+    woods(n, { z: 5, a0: 0, h: 0.8, tint: "#5d7f9f", far: "#30485f" });
     let a = pw(n, s, 3.6, "#46536a", 0.55);
     for (let h = 0; h <= 6; h++) for (let d of [-a.X, a.X]) o.add("dark", Es(0.035, 0.035, 3.6, 8), d, 1.8, j(a.zA, a.zB, h / 6));
     for (let h = 1; h < 7; h++) o.add("dark", Es(0.035, 0.035, 3.6, 8), j(-a.X, a.X, h / 7), 1.8, a.zA);

@@ -2292,6 +2292,23 @@
     let e = i.T[1 - t.tm];
     return ((i.turnN = (i.turnN || 0) + 1), e[i.turnN % e.length].i);
   };
+  // 덩크나 레이업으로 떠 있는 선수의 몸을 공이 뚫고 지나가지 않게 옆으로 비켜 떨어뜨린다
+  function bodyPush(i) {
+    let t = i.ball;
+    if (t.state !== "air" || t.pass >= 0) return;
+    for (let a of i.players) {
+      if (!a.act || !(a.act.cat === "dunk" ? a.act.done : a.act.cat === "shot" && a.act.done && a.y > 0 && t.ago > 0.4)) continue;
+      let x = t.x - a.x,
+        z = t.z - a.z,
+        c = ne(x, z),
+        r = 0.36;
+      if (c >= r || t.y > a.y + 1.95 || t.y < a.y) continue;
+      if (c < 0.02) ((x = -a.x), (z = -a.z), (c = ne(x, z) || 1));
+      ((x /= c), (z /= c));
+      let v = t.vx * x + t.vz * z;
+      ((t.x = j(t.x, a.x + x * r, 0.35)), (t.z = j(t.z, a.z + z * r, 0.35)), v < 1 && ((t.vx += (1 - v) * x), (t.vz += (1 - v) * z)));
+    }
+  }
   function KM(i) {
     let t = i.ball;
     if (
@@ -2399,6 +2416,7 @@
       else {
         ((e.ago += Jt), e.shot && (e.shot.t += Jt));
         for (let s = 0; s < 2; s++) Sg(i, Jt / 2);
+        bodyPush(i);
         KM(i);
       }
     if (

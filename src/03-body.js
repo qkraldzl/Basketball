@@ -1060,13 +1060,19 @@
               (y.fR = [-0.2, 0.085 + 0.24 * z, -0.06 - 0.22 * z * (O > 0 ? 1 : 0.2)]),
               (y.kpL[3] = y.kpR[3] = 1 - z),
               (y.tL = y.tR = [0.7 * z]),
-              (y.pr[0] += 0.2),
+              (y.pr[0] += 0.1),
               (y.cr[1] -= O * 0.3 * z),
               (y.cr[0] += 0.08));
           } else y = vn(P, Ms(H, a.t));
           if ((L && !["euro1", "spin1", "up1", "hop0"].includes(v) && (y = ws(y)), a.kind === "hopstep" && a.t >= 0.44)) {
             let z = V(0.44, 0.52, a.t) * (1 - V(0.56, 0.7, a.t));
-            ((y.P[1] -= 0.1 * z), (y.pr[0] += 0.22 * z), (y.fL[0] = j(y.fL[0], 0.27, z)), (y.fR[0] = j(y.fR[0], -0.27, z)));
+            // 두 발로 낮게 내려앉되 가슴은 세운다
+            ((y.P[1] -= 0.1 * z),
+              (y.pr[0] = j(y.pr[0], 0.3, z)),
+              (y.cr[0] = j(y.cr[0], 0.08, z)),
+              (y.fL = [j(y.fL[0], 0.25, z), y.fL[1], j(y.fL[2], 0.06, z)]),
+              (y.fR = [j(y.fR[0], -0.25, z), y.fR[1], j(y.fR[2], -0.04, z)]),
+              z > 0.5 && (y.c = [!0, !0]));
           }
           if (a.kind === "euro") {
             let z = V(0.36, 0.48, a.t) * (1 - V(0.54, 0.68, a.t));
@@ -1121,10 +1127,10 @@
             let z = a.rel,
               O =
                 V(z - 0.28, z - 0.06, a.t) * (1 - V(z + 0.28, z + 0.48, a.t)) * (a.kind === "stepj" ? 0.45 : a.kind === "spinj" ? 0.7 : 1),
-              q = V(z - 0.17, z + 0.04, a.t) * (1 - V(z + 0.22, z + 0.46, a.t)) * (a.kind === "stepj" ? 0.8 : 1);
+              q = V(z - 0.17, z + 0.04, a.t) * (1 - V(z + 0.22, z + 0.46, a.t)) * (a.kind === "stepj" ? 0.2 : a.kind === "spinj" ? 0.3 : 0.85);
             ((y.pr[0] -= 0.32 * O), (y.cr[0] += 0.08 * O), (y.fL[2] += 0.11 * O));
-            let it = [-0.12, 0.47, 0.47];
-            ((y.fR = y.fR.map((It, Ot) => j(It, it[Ot], q))), (y.tR[0] = j(y.tR[0], 0.15, q)), (y.kpR[3] = 1 - Math.max(O, q)));
+            let it = [-0.12, 0.42, 0.36];
+            ((y.fR = y.fR.map((It, Ot) => j(It, it[Ot], q))), (y.tR[0] = j(y.tR[0], 0.15, q)), (y.kpR[3] = 1 - Math.max(O * (a.kind === "stepj" ? 0.4 : 1), q)));
           }
           if (P === "jumper" && !L && a.t > a.rel + 0.16) {
             let z = vn("jumper", 1.4),
@@ -1193,7 +1199,8 @@
                     "layup",
                     Ms(
                       [
-                        [Math.max(0, a.tj - 0.46), 0.18],
+                        // 마지막 두 걸음을 레이업과 같은 빠르기로 밟는다. 예전에는 두 배 넘게 빨리 감아서 무릎이 튀었다
+                        [Math.max(0, a.tj - 0.46), 0.9 - Math.min(0.415, a.tj - 0.045) * 1.5],
                         [a.tj - 0.045, 0.9],
                         [a.tc, 1.35],
                       ],
@@ -1212,7 +1219,7 @@
                 (y.pr[0] = Math.min(y.pr[0] + 0.14 * V(a.tj - 0.34, a.tj - 0.16, a.t) * (1 - z), j(0.52, 2, z))));
               // 무릎을 굽혔다가, 발이 떨어지기 전에 다리를 다 편다
               let O = V(a.tj - 0.28, a.tj - 0.15, a.t) * (1 - V(a.tj - 0.13, a.tj - 0.01, a.t));
-              ((y.P[1] -= 0.11 * O), (y.pr[0] += 0.1 * O));
+              ((y.P[1] -= 0.06 * O), (y.pr[0] += 0.08 * O));
             }
           }
           a.sg && (this.swing(y, e, a), a.drop || (v = "swing"), (w = 0.24));
@@ -1294,11 +1301,9 @@
           if (((y = this.loco(e, n, x, p, m, !1)), (b = o), t.phase === "check"))
             ((y = this.loco(e, n, x, p, m, c)), (b = { x: 0, y: 2.6, z: 0 }));
           else if (o.state === "air" && t.phase === "live" && er(o.x - e.x, o.z - e.z) < 2.2 && o.y > 1.5)
-            ((y.aL = [0.16, 0.2, 0.36]),
-              (y.aR = [0.16, 0.2, 0.36]),
-              (y.epL[3] = y.epR[3] = 0),
-              (y.P[1] -= 0.06),
-              (y.gL = y.gR = [0.1]),
+            ((y.P[1] -= 0.07),
+              (y.pr[0] += 0.1),
+              (y.cr[0] += 0.06),
               (v = "reach"));
           else if (
             o.state === "air" &&
@@ -1390,6 +1395,20 @@
             k[q] = { at: Ht.add(Rt(0, 0.035, -0.075 * O)), n: Rt(0, -0.9, -0.2 * O), f: Rt(0, -0.2, O), curl: 1.35 };
           }
         }
+        if (v === "reach") {
+          let H = V(1.7, 3, o.y) * (1 - V(1.4, 2.2, er(U.x, U.z)));
+          for (let P of ["L", "R"]) {
+            let L = P === "L" ? 1 : -1;
+            k[P] = {
+              at: Rt(L * j(0.14, 0.12, H), j(1.2, 1.78, H) + 0.02 * L, j(0.36, 0.3, H)),
+              n: Rt(-L * 0.35, j(0.1, 0.35, H), 0.95),
+              f: Rt(L * 0.3, 0.95, j(0.25, 0, H)),
+              curl: 0.22,
+              w: 1,
+              soft: 1,
+            };
+          }
+        }
         if (C)
           for (let P of ["L", "R"]) {
             let H = V(a.tk - 0.22, a.tk, a.t);
@@ -1435,6 +1454,7 @@
           ["fR", 0.065, 24],
         ])
           A[P] = this.glide(P, A[P], n, H, L);
+        this.stick(e, A, n, g, u);
         ((this.rig.ease = (P, H) => H.fromArray(this.glide("h" + P, H.toArray(), n, 0.07, 34))),
           (this.rig.dt = n),
           (this.rig.fresh = this.first),
@@ -1766,12 +1786,42 @@
         }
         return [f, d, go ? 0.55 : 0.35];
       }
+      // 마지막으로 발을 바닥에 붙인다. 자세를 부드럽게 잇는 계산과 몸을 돌리는 계산이 디딘 발을 밀지 못하게,
+      // 화면에 실제로 보이는 발끝 자리를 기억했다가 발을 뗄 때까지 그대로 둔다
+      stick(t, e, n, s, yaw) {
+        let l = Math.cos(yaw),
+          a = Math.sin(yaw);
+        for (let d of ["L", "R"]) {
+          let m = this.lk[d],
+            g = e["f" + d],
+            f = yaw + e.pr[1] + e["y" + d][0],
+            y = 0.19 * _s * Math.cos(tt(e["t" + d][0] + 0.28, -0.5, 1.4)),
+            v = t.x + (g[0] * l + g[2] * a) * _s + Math.sin(f) * y,
+            b = t.z + (-g[0] * a + g[2] * l) * _s + Math.cos(f) * y,
+            o = (m.k ||= [0, 0]);
+          if (this.first) ((m.w = null), (o[0] = o[1] = 0));
+          else if (m.on && m.st < 0 && !s) {
+            if (m.w) {
+              ((o[0] = m.w[0] - v), (o[1] = m.w[1] - b));
+              let w = er(o[0], o[1]);
+              // 너무 멀어지면 다리가 늘어나지 않게 따라간다
+              w > 0.26 && ((o[0] *= 0.26 / w), (o[1] *= 0.26 / w), (m.w = [v + o[0], b + o[1]]));
+            } else m.w = [v + o[0], b + o[1]];
+          } else {
+            let w = Math.exp(-n * (s ? 22 : 16));
+            ((m.w = null), (o[0] *= w), (o[1] *= w));
+          }
+          ((g[0] += (o[0] * l - o[1] * a) / _s), (g[2] += (o[0] * a + o[1] * l) / _s));
+        }
+      }
       plant(t, e, n, s, r) {
         let o = t.yaw + t.spin,
           l = Math.cos(o),
           a = Math.sin(o),
           c = r < 0.5,
-          u = c ? 0.15 : tt(0.12 + 0.1 * r, 0.18, 0.5),
+          // 슛을 뜨기 직전에는 발을 재빨리 몸 밑으로 모은다. 안 그러면 뒤로 물러난 슛에서 앞발이 멀리 남는다
+          gather = !!(t.act && t.act.cat === "shot" && t.act.t < Ve[t.act.kind].jump && !["layup", "euro", "floater"].includes(t.act.kind)),
+          u = gather ? 0.1 : c ? 0.15 : tt(0.12 + 0.1 * r, 0.18, 0.5),
           h = 0;
         for (let d of ["L", "R"]) {
           let p = d === "L" ? 0 : 1,
@@ -1784,7 +1834,7 @@
             b = t.z + (-g[0] * a + g[2] * l) * _s + Math.cos(f) * y,
             _ = !s && !!(e.c && e.c[p]);
           if (((this.first || (m.q && er(v - m.q[0], b - m.q[1]) > 0.8)) && ((m.ox = m.oz = 0), (m.st = -1), (m.q = null)), m.st >= 0)) {
-            m.st += n / (t.act && t.act.cat === "move" && ms(t.act).n === "legs" ? 0.085 : Math.abs(t.spin) > 0.1 ? 0.12 : 0.19);
+            m.st += n / (t.act && t.act.cat === "move" && ms(t.act).n === "legs" ? 0.085 : gather ? 0.11 : Math.abs(t.spin) > 0.1 ? 0.12 : 0.19);
             let w = tt(m.st),
               R = 1 - w * w * (3 - 2 * w);
             ((m.ox = m.a[0] * R),
@@ -1799,6 +1849,9 @@
             let w = Math.exp(-n * (s ? 20 : 15));
             ((m.ox *= w), (m.oz *= w));
           }
+          // 앞으로 내딛는 발이 바닥을 쓸지 않게 살짝 더 든다
+          m.sw = _ || s ? 0 : (m.sw || 0) + n / 0.34;
+          m.sw > 0 && m.st < 0 && (g[1] += 0.034 * Math.sin(cn * Math.min(1, m.sw)));
           if (
             (_ && !m.on && m.st < 0 && r > 3 && Math.abs(this.ax) + Math.abs(this.az) > 17 && this.onSqueak && this.onSqueak(),
             (m.on = _),
@@ -1836,7 +1889,8 @@
           let l = 1 - V(0.36, 0.62, n);
           l > 0 &&
             (t.L = {
-              at: Rt(0.13 + 0.03 * s, 1.8 - 0.05 * s, 0.32),
+              // 받치던 손은 얼굴 앞이 아니라 옆으로 비켜 내려온다
+              at: Rt(0.14 + 0.03 * s + 0.2 * V(0.24, 0.56, n), 1.8 - 0.05 * s - 0.5 * V(0.26, 0.6, n), 0.32 + 0.06 * V(0.24, 0.5, n)),
               n: Rt(-1, 0.05, 0.15),
               f: Rt(0, 0.95, 0.32),
               curl: 0.12,

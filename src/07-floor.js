@@ -92,6 +92,8 @@
           uT: { value: 0 },
           uRain: { value: e.rain ?? 1 },
           uPx: { value: new Tt(1, 1) },
+          tN: { value: photo("grit") },
+          tW: { value: photo("wood") },
         }));
       let n = (this.mat = new Ae({ color: "#fff", roughness: 0.8, envMapIntensity: 0.15 }));
       ((n.onBeforeCompile = (s) => {
@@ -111,14 +113,15 @@ varying vec3 vW; varying vec4 vS; uniform mat4 uTM;`,
             .replace(
               "#include <common>",
               `#include <common>
-varying vec3 vW; varying vec4 vS; uniform sampler2D tRef,tP; uniform float uT,uRain; uniform vec2 uPx; float pud,wet,gr,paintK; vec2 rn; ${pa}
+varying vec3 vW; varying vec4 vS; uniform sampler2D tRef,tP,tN,tW; uniform float uT,uRain; uniform vec2 uPx; float pud,wet,gr,paintK; vec2 rn; ${pa}
+${GRIT}
 vec2 drops(vec2 p,float t){vec2 o=vec2(0.); for(int k=0;k<2;k++){vec2 q=p*(3.1+float(k)*1.3)+float(k)*17.3,i=floor(q),f=fract(q)-.5; float r=h2(i+float(k)*9.),c=fract(t*(.75+r*.5)+r*7.),on=step(h2(i+floor(t*(.75+r*.5)+r*7.)*1.7),.42); vec2 d=f-(vec2(h2(i+3.),h2(i+5.))-.5)*.5; float l=length(d),w=l-c*.42; o+=normalize(d+1e-5)*sin(w*60.)*exp(-w*w*700.)*(1.-c)*on;} return o;}`,
             )
             .replace(
               "#include <map_fragment>",
               e.code ||
                 `
- vec2 P=vW.xz; float big=fb(P*.42+3.7),mid=fb(P*2.2+11.),fine=n2(P*95.)*.55+n2(P*230.)*.45; gr=fine; vec2 cu=(P+vec2(9.,3.))/vec2(18.,16.); float inC=step(abs(P.x),8.34)*step(-2.29,P.y)*step(P.y,12.09);
+ vec2 P=vW.xz; float big=fb(P*.42+3.7),mid=fb(P*2.2+11.),fine=n2(P*95.)*.55+n2(P*230.)*.45; vec2 gt=gritAt(P); fine=clamp(mix(fine,.5+(gt.x-.5)*2.1,.68),0.,1.); mid=clamp(mid+(gt.y-.5)*1.1,0.,1.); gr=fine; vec2 cu=(P+vec2(9.,3.))/vec2(18.,16.); float inC=step(abs(P.x),8.34)*step(-2.29,P.y)*step(P.y,12.09);
  pud=smoothstep(.505,.60,big+(mid-.5)*.12)*(.55+.45*inC); wet=clamp(.62+.5*(fb(P*.9+31.)-.45)+pud,0.,1.);
  vec3 as=mix(vec3(.052,.054,.060),vec3(.118,.118,.122),fine)*(.75+.5*mid); vec3 col=as; float crack=smoothstep(.012,.0,abs(fb(P*.55+50.)-.5)-.0012)*step(.55,n2(P*.7+8.));
  if(inC>.5){vec3 p=texture2D(tP,vec2(cu.x,1.-cu.y)).rgb; paintK=smoothstep(.20,.42,mid*.55+fine*.35+n2(P*7.)*.22); paintK=min(paintK,1.-.55*smoothstep(.62,.8,fb(P*1.3+70.))); col=mix(as,p*(.72+.42*fine)*(.86+.28*mid),paintK*.94);} else {float ln=step(abs(fract(P.x*.5)-.5),.004)+step(abs(fract(P.y*.5)-.5),.004); col*=1.-.4*min(ln,1.);}
@@ -272,6 +275,21 @@ vec2 drops(vec2 p,float t){vec2 o=vec2(0.); for(int k=0;k<2;k++){vec2 q=p*(3.1+f
           let c = 0.8 + i() * 0.3;
           ((n.fillStyle = `rgb(${(82 * c) | 0},${(86 * c) | 0},${(90 * c) | 0})`), n.fillRect(a * 20 + 1, l * 20 + 1, 18, 18));
         }
+    // 실제 벽 사진을 깔고 벽마다 색을 입힌다
+    {
+      let M = photo(t === "brick" || t === "cream" ? "brick" : "conc").image,
+        q = t === "brick" || t === "cream" ? 256 : 341.34;
+      if (M && M.width) {
+        n.globalAlpha = t === "tile" ? 0.55 : 1;
+        for (let l = 0; l < 1024; l += q) for (let a = 0; a < 1024; a += q) n.drawImage(M, a, l, q + 1, q + 1);
+        n.globalAlpha = 1;
+        n.globalCompositeOperation = "multiply";
+        n.fillStyle = { brick: "#8a6a62", tile: "#7d858c", conc: "#6f727a", cream: "#a39a86" }[t];
+        n.fillRect(0, 0, 1024, 1024);
+        n.globalCompositeOperation = "source-over";
+        if (t === "cream") ((n.fillStyle = "rgba(120,110,92,.42)"), n.fillRect(0, 0, 1024, 1024));
+      }
+    }
     for (let l = 0; l < 900; l++) {
       let a = i() * 1024,
         c = i() * 1024;

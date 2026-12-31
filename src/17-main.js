@@ -191,6 +191,7 @@
       (es = new xa(En, fi)),
       Cr.add(Zl),
       await skyTex().ready,
+      await photosReady(),
       zr($r),
       Z.begin(),
       Z.loading(0.45, "선수를 부르는 중"),

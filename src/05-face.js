@@ -93,7 +93,7 @@
       t = new Bs(im);
     t.needsUpdate = !1;
     t.version = 0;
-    ((t.colorSpace = o.data ? "" : Qe), (t.flipY = !!o.flip), (t.anisotropy = 8));
+    ((t.colorSpace = o.data ? "" : Qe), (t.flipY = !!o.flip), (t.anisotropy = 8), o.wrap && (t.wrapS = t.wrapT = o.wrap));
     im.onload = () => {
       t.needsUpdate = !0;
     };

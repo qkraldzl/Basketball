@@ -86,7 +86,7 @@
   var DryFloor = class {
     constructor(q) {
       this.rt = { width: 0, height: 0, dispose() {} };
-      this.u = { uT: { value: 0 }, tP: { value: riverPaint(q.low) }, uF: { value: Array.from({ length: 19 }, () => new Se(0, 0, 1, 0)) } };
+      this.u = { uT: { value: 0 }, tP: { value: riverPaint(q.low) }, tN: { value: photo("grit") }, tG: { value: photo("grass") }, tC: { value: photo("conc") }, uF: { value: Array.from({ length: 19 }, () => new Se(0, 0, 1, 0)) } };
       let m = (this.mat = new Ae({ color: "#fff", roughness: 0.6, envMapIntensity: 0.35 }));
       m.onBeforeCompile = (s) => {
         Object.assign(s.uniforms, this.u);
@@ -94,18 +94,18 @@
           .replace("#include <common>", "#include <common>\nvarying vec3 vW;")
           .replace("#include <begin_vertex>", "#include <begin_vertex>\n vW=(modelMatrix*vec4(position,1.)).xyz;");
         s.fragmentShader = s.fragmentShader
-          .replace("#include <common>", `#include <common>\nvarying vec3 vW; uniform sampler2D tP; uniform vec4 uF[19]; float gr=0.,nk=0.,grs=0.,oc=1.; ${pa}`)
+          .replace("#include <common>", `#include <common>\nvarying vec3 vW; uniform sampler2D tP,tN,tG,tC; uniform vec4 uF[19]; float gr=0.,nk=0.,grs=0.,oc=1.; ${pa} ${GRIT}`)
           .replace(
             "#include <map_fragment>",
             `{ vec2 P=vW.xz; vec2 fw=fwidth(P); float px=max(fw.x,fw.y); nk=1.-smoothstep(.004,.020,px); float mk=1.-smoothstep(.02,.10,px);
- gr=n2(P*170.)*.55+n2(P*390.)*.45; float mid=fb(P*2.3+7.), big=fb(P*.31+3.);
+ vec2 gt=gritAt(P); gr=clamp(mix(n2(P*170.)*.55+n2(P*390.)*.45,.5+(gt.x-.5)*2.,.7),0.,1.); float mid=fb(P*2.3+7.), big=fb(P*.31+3.);
  vec3 ap=${glc("#343e49")}*(.84+.32*big);
  float e=smoothstep(10.,9.3,abs(P.x))*smoothstep(15.,14.2,P.y); vec3 col=mix(ap,texture2D(tP,vec2((P.x+10.)/20.,1.-(P.y+5.)/20.)).rgb,e);
  // 코트 밖: 공원 잔디와 산책로
  grs=max(smoothstep(10.5,10.62,abs(P.x)),smoothstep(17.3,17.42,P.y)); float way=smoothstep(20.,20.08,P.y)*smoothstep(23.2,23.12,P.y); grs*=1.-way;
- vec3 gc=mix(${glc("#3c4a2a")},${glc("#5d6a35")},fb(P*1.7))*(.55+.9*n2(P*38.)*mk+.4*(1.-mk)); col=mix(col,gc,grs); col=mix(col,${glc("#8d8478")}*(.8+.3*mid),way*step(17.4,P.y));
+ vec3 gc=mix(${glc("#3c4a2a")},${glc("#5d6a35")},fb(P*1.7))*(.55+.9*n2(P*38.)*mk+.4*(1.-mk)); { vec3 g1=texture2D(tG,P*.115).rgb, g2=texture2D(tG,P.yx*.037+.4).rgb; gc=mix(gc,(g1*.75+g2*.45)*vec3(.62,.80,.50),.78); } col=mix(col,gc,grs); col=mix(col,texture2D(tC,P*.33).rgb*vec3(.62,.56,.50)*(.7+.5*gt.y),way*step(17.4,P.y));
  // 굵은 모래알이 박힌 바닥
- col*=1.+((gr-.5)*.62*nk+(mid-.5)*.13)*(1.-grs); col+=vec3(.05,.045,.04)*smoothstep(.80,.92,n2(P*230.+9.))*nk*(1.-grs);
+ col*=1.+((gr-.5)*.62*nk+(mid-.5)*.13+(gt.y-.5)*.75)*(1.-grs); col+=vec3(.05,.045,.04)*smoothstep(.80,.92,n2(P*230.+9.))*nk*(1.-grs);
  // 발과 공 바로 아래의 부드러운 그늘
  if(abs(P.x)<9.4&&P.y<13.) for(int i=0;i<19;i++){ vec4 f=uF[i]; if(f.w>.001){ vec2 q=(P-f.xy)/f.z; float d=dot(q,q); if(d<5.) oc*=1.-f.w*exp(-d*1.5); } }
  diffuseColor.rgb=col*oc; }`,
@@ -132,9 +132,9 @@
         side: Mn,
         depthWrite: !1,
         fog: !1,
-        uniforms: { tS: { value: skyTex() }, uT: s.time },
+        uniforms: { tS: { value: skyTex() }, tE: { value: photo("eve") }, uT: s.time },
         vertexShader: "varying vec3 vD; void main(){vD=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-        fragmentShader: `varying vec3 vD; uniform sampler2D tS; uniform float uT; ${pa}
+        fragmentShader: `varying vec3 vD; uniform sampler2D tS,tE; uniform float uT; ${pa}
 void main(){ vec3 d=normalize(vD); float hz=max(1e-4,length(d.xz)), te=d.y/hz, az=atan(d.x,-d.z), a=abs(az), sd=az<0.?-1.:1.;
  const float A1=.7590; float y=4.2+te*44./cos(min(a,A1)); float v=y<-.47?.188*clamp((y+44.)/43.53,0.,1.):.188+(y+.47)*.03706; float u;
  if(a<A1) u=.5+sd*.52687*tan(a); else { float R=sd>0.?.17:.11, p=1.-abs(1.-mod((a-A1)/R,2.)); u=sd>0.?1.-R*p:R*p; }
@@ -142,12 +142,10 @@ void main(){ vec3 d=normalize(vD); float hz=max(1e-4,length(d.xz)), te=d.y/hz, a
  // 그림보다 높은 하늘
  float cl=smoothstep(.46,.80,fb(d.xz/(max(d.y,.02)+.16)*1.35+vec2(uT*.002,3.))); vec3 warm=vec3(.62,.34,.27);
  vec3 hi=mix(textureLod(tS,vec2(mix(.5,u,.8),.93),5.).rgb,vec3(.075,.112,.205),smoothstep(.30,1.5,te)); hi=mix(hi,mix(warm,hi,.35),cl*.55*smoothstep(1.4,.3,te));
- c=mix(c,hi,smoothstep(.90,1.10,v));
- // 등 뒤 하늘: 해가 닿지 않는 쪽의 보랏빛 저녁과 아파트 불빛
- float bk=smoothstep(1.05,1.9,a); if(bk>0.){ vec3 b=mix(vec3(.44,.25,.24),vec3(.17,.17,.27),smoothstep(0.,.42,te)); b=mix(b,vec3(.075,.112,.205),smoothstep(.35,1.5,te)); b=mix(b,vec3(.50,.28,.27),cl*.45*smoothstep(1.2,.12,te));
-  float q=az*21., id=floor(q), f=fract(q), hb=.035+.10*h2(vec2(id,3.))*step(.22,h2(vec2(id,8.))); float tw=smoothstep(.05,.07,f)*smoothstep(.95,.93,f)*smoothstep(hb+.0015,hb,te); vec3 bc=mix(vec3(.105,.085,.110),vec3(.17,.115,.12),h2(vec2(id,5.)));
-  vec2 g=vec2(f*13.,te*400.), w=floor(g), k=abs(fract(g)-.5); float lit=step(.80,h2(w+id*17.))*smoothstep(.34,.26,k.x)*smoothstep(.36,.26,k.y); bc*=.82+.3*step(k.x,.32)*step(k.y,.30); bc=mix(bc,vec3(.40,.25,.26),.34+.3*smoothstep(.10,.0,te)); bc+=vec3(1.0,.62,.30)*lit*(.25+.8*h2(w+id*3.)); b=mix(b,bc,tw*step(0.,te)); c=mix(c,b,bk); }
- if(te<0.) c=mix(c,vec3(.085,.080,.080),max(bk,smoothstep(-.5,-1.2,te)));
+ // 옆과 뒤, 머리 위: 실제 바닷가 노을 하늘 사진(360도). 사진의 해가 그림의 해와 같은 쪽에 오게 돌렸다
+ vec2 eu=vec2(fract(az/6.2831853+.728),clamp(atan(te)/1.5707963,.004,.996)); vec3 ev=textureGrad(tE,eu,vec2(dFdx(d.x)*.17,0.),vec2(0.,dFdy(d.y)*.8)).rgb;
+ ev=ev*ev*.55+ev*.72; c=mix(c,mix(hi,ev,.85),smoothstep(.70,1.12,v)); c=mix(c,ev,smoothstep(.80,1.25,a));
+ if(te<0.) c=mix(c,vec3(.085,.080,.080),max(smoothstep(1.05,1.9,a),smoothstep(-.5,-1.2,te)));
  // 색 보정의 밝은 쪽 눌림을 미리 되돌려 원본 그림과 같은 밝기로 나오게 한다. 해와 물비늘은 더 밝아져 번진다
  vec3 h=max(c-.72,0.); c=min(c,.72)-.28*log(1.-min(h/.28,.985)); gl_FragColor=vec4(c,1.); }`,
       }),
@@ -264,54 +262,9 @@ void main(){ vec3 d=normalize(vD); float hz=max(1e-4,length(d.xz)), te=d.y/hz, a
         s.hide.push(h);
       }
     }
-    // 등 뒤 공원: 나무와 산책로 가로등. 주로 세리머니 화면의 흐린 배경이 된다
+    // 등 뒤 공원: 실제 단풍 숲 사진과 산책로 가로등. 주로 세리머니 화면의 흐린 배경이 된다
     {
-      let h = [];
-      for (let q = 0; q < (low ? 4 : 7); q++) {
-        let g = new cl(1, low ? 1 : 2),
-          a = g.attributes.position;
-        for (let k = 0; k < a.count; k++) {
-          let w = 0.82 + 0.36 * Math.abs(Math.sin(a.getX(k) * 9 + a.getY(k) * 7 + a.getZ(k) * 5 + q));
-          a.setXYZ(k, a.getX(k) * w, a.getY(k) * w, a.getZ(k) * w);
-        }
-        let b = 0.8 + r() * 0.6;
-        g.scale(b, b * 0.85, b);
-        // 덩어리 가운데에서 바깥으로 향하는 법선: 각진 면이 보이지 않는다
-        g.setAttribute("normal", new se(Float32Array.from(g.attributes.position.array), 3));
-        g.normalizeNormals();
-        g.translate((r() - 0.5) * 1.8, 3.1 + r() * 2.2, (r() - 0.5) * 1.8);
-        g.deleteAttribute("uv");
-        h.push(g);
-      }
-      let leaf = Er(h);
-      let P = [];
-      for (let q = 0; q < 34; q++) {
-        let k = q % 3,
-          v = r();
-        P.push([k ? (k === 1 ? -1 : 1) * (13 + r() * 9) : j(-19, 19, v), k ? j(7, 30, v) : 25 + r() * 8, 0.8 + r() * 0.7, r() * 6]);
-      }
-      let lm = Zi("#39452a", { roughness: 1, envMapIntensity: 0.5, side: Ge });
-      // 잎: 가장자리를 잎 모양으로 뜯어내고 속은 어둡게, 해 받는 쪽은 노랗게
-      lm.onBeforeCompile = (u) => {
-        u.vertexShader = u.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vL;").replace("#include <begin_vertex>", "#include <begin_vertex>\n vL=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;");
-        u.fragmentShader = u.fragmentShader
-          .replace("#include <common>", `#include <common>\nvarying vec3 vL; ${pa} float lf(vec3 p){ return n2(p.xy*6.+n2(p.yz*5.)*2.)*.34+n2(p.zy*6.5+n2(p.xz*5.)*2.+7.)*.33+n2(p.xz*6.+n2(p.xy*5.)*2.+3.)*.33; }`)
-          .replace("#include <map_fragment>", "float lq=lf(vL), lw=lf(vL*2.7+3.); { float e=abs(dot(normalize(vNormal),normalize(vViewPosition))); if(lq*.45+lw*.55<.74-e*.62) discard; diffuseColor.rgb*=.10+2.6*lq*lw*(.5+.5*smoothstep(2.4,5.6,vL.y)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.30,.20,.05),smoothstep(.55,.80,lw)*.22); }")
-          .replace("#include <normal_fragment_maps>", "normal=normalize(normal+(vec3(lq,lw,n2(vL.xz*11.))-.5)*1.5);");
-      };
-      lm.customProgramCacheKey = () => "leaf-river";
-      let a = new ai(leaf, lm, P.length),
-        b = new ai(Es(0.09, 0.17, 3.8, 7).translate(0, 1.9, 0), Zi("#2a211c", { roughness: 1 }), P.length);
-      P.forEach(([x, z, w, y], k) => {
-        R.position.set(x, 0, z);
-        R.scale.set(w, w * (0.9 + r() * 0.35), w);
-        R.rotation.y = y;
-        R.updateMatrix();
-        a.setMatrixAt(k, R.matrix);
-        b.setMatrixAt(k, R.matrix);
-      });
-      a.frustumCulled = b.frustumCulled = !1;
-      n.add(a, b);
+      woods(n, { tint: "#d79a72", far: "#a8786a" });
       for (let q = -3; q <= 3; q++) {
         let x = q * 6.4 + 1.5,
           g = new yt(new yn(0.17, 14, 10), _p("#ffc98a", 5));
@@ -325,7 +278,7 @@ void main(){ vec3 d=normalize(vD); float hz=max(1e-4,length(d.xz)), te=d.y/hz, a
         metal: Zi("#26303b", { metalness: 0.45, roughness: 0.55 }),
         thin: Zi("#1d2530", { metalness: 0.45, roughness: 0.55 }),
         pad: Zi("#13202e", { roughness: 0.62 }),
-        wood: Zi("#875038", { roughness: 0.7 }),
+        wood: Zi("#c98a68", { roughness: 0.7, map: photo("planks") }),
         curb: Zi("#4e4945", { roughness: 0.95 }),
       },
       { thin: !1, curb: !1 },

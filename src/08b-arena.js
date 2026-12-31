@@ -7,7 +7,9 @@
  float nearK=1.-smoothstep(.012,.05,fw_.x), midK=1.-smoothstep(.03,.12,fw_.x);
  float gx=abs(fract(P.x/.05715)-.5)*2., gz=abs(fract(along)-.5)*2.; float gap=max(smoothstep(.955,.99,gx),smoothstep(.994,.9985,gz))*nearK;
  float grain=mix(.5,n2(vec2(P.x*190.+pc*40.,P.y*7.+pc*90.))*.6+n2(vec2(P.x*520.,P.y*19.))*.4,nearK); float fig=n2(vec2(P.x*26.+pc*30.,P.y*2.2+pc*50.));
- vec3 wood=mix(vec3(.520,.268,.094),vec3(.690,.405,.165),mix(.5,pc,midK)); wood*=.93+.11*pt; wood*=.90+.12*grain+.10*(fig-.5)*midK; wood=mix(wood,wood*vec3(.62,.50,.38),gap*.55);
+ vec3 wood=mix(vec3(.520,.268,.094),vec3(.690,.405,.165),mix(.5,pc,midK)); wood*=.93+.11*pt; { // 널마다 실제 참나무 사진의 다른 자리를 가져와 결을 입힌다
+ vec3 op=texture2D(tW,vec2(P.y*.46+pc*7.31,fract(P.x/.05715)*.055+pc*3.17)).rgb; float ol=dot(op,vec3(.33,.45,.22))/.255; wood*=mix(1.,clamp(ol,.55,1.45),.62*midK); wood=mix(wood,wood*op/(dot(op,vec3(.333))+.001),.22*midK); }
+ wood*=.90+.12*grain+.10*(fig-.5)*midK; wood=mix(wood,wood*vec3(.62,.50,.38),gap*.55);
  vec2 pe=abs(fract(pn_)-.5)*2.; wood*=1.-.16*max(smoothstep(1.-fw_.x*3.-.004,1.,pe.x),smoothstep(1.-fw_.y*2.-.003,1.,pe.y))*midK;
  vec4 pk=texture2D(tP,vec2((P.x+9.)/18.,1.-(P.y+3.)/32.)); paintK=pk.a; vec3 col=wood*(1.-pk.a)+pk.rgb*(.90+.16*grain); col*=.95+.08*n2(P*1.1);
  gr=grain; wet=mix(.50,1.,inC)*(1.-.35*gap); pud=inC*.62+.02; diffuseColor.rgb=mix(vec3(.018,.020,.028),col*.47,inC);`;
